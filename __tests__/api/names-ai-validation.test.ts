@@ -642,6 +642,61 @@ describe("names AI routes — model output validation", () => {
       expect(malformedCount()).toBeGreaterThan(before);
       errorSpy.mockRestore();
     });
+
+    it("AI fallback: a JSON array whose entries all fail validation is logged, not silent", async () => {
+      mockCallAI.mockResolvedValue(
+        JSON.stringify([{ ref: "999:999", reason: "A reason for a ref that does not exist." }])
+      );
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const before = malformedCount();
+
+      const res = await getVerses(req("ar-rahman", "verses"), params("ar-rahman"));
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual([]);
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("fallback reply had no validly-shaped entries")
+      );
+      expect(malformedCount()).toBeGreaterThan(before);
+      errorSpy.mockRestore();
+    });
+
+    it("per-verse reasons: an empty JSON object keeps the default reason and is logged", async () => {
+      mockFetch.mockImplementation(async (url: unknown) => {
+        if (typeof url !== "string") return { ok: false };
+        if (url.includes("api.quran.com/api/v4/search")) {
+          return {
+            ok: true,
+            json: async () => ({ search: { results: [{ verse_key: "2:255" }] } }),
+          };
+        }
+        if (url.includes("ar.alafasy"))
+          return {
+            ok: true,
+            json: async () => ({
+              data: { text: "هُوَ ٱلرَّحْمَٰنُ ٱلرَّحِيمُ ٱلْعَلِيمُ ٱلْقَدِيرُ" },
+            }),
+          };
+        if (url.includes("en.sahih"))
+          return { ok: true, json: async () => ({ data: { text: "EN" } }) };
+        return { ok: false };
+      });
+      mockCallAI.mockResolvedValue("{}");
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const before = malformedCount();
+
+      const res = await getVerses(req("ar-rahman", "verses"), params("ar-rahman"));
+
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toHaveLength(1);
+      expect(body[0].reason).toMatch(/^Contains a form of/);
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringContaining("reasons reply was an empty object")
+      );
+      expect(malformedCount()).toBeGreaterThan(before);
+      errorSpy.mockRestore();
+    });
   });
 
   it("reflection: Tashbih phrasing is rejected (not cached) and retried against Gemini", async () => {
