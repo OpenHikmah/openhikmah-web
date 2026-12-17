@@ -13,7 +13,7 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
   const t = useTranslations("stories");
   const currentRef = useAudioStore((s) => s.currentRef);
   const isPlaying = useAudioStore((s) => s.isPlaying);
-  const playVerse = useAudioStore((s) => s.playVerse);
+  const playGraph = useAudioStore((s) => s.playGraph);
   const pause = useAudioStore((s) => s.pause);
   const resume = useAudioStore((s) => s.resume);
 
@@ -30,7 +30,7 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
 
   return (
     <div className="space-y-3">
-      {verses.map((verse) => {
+      {verses.map((verse, index) => {
         const isActive = currentRef === verse.ref;
         const isThisPlaying = isActive && isPlaying;
 
@@ -56,12 +56,14 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
                       if (isThisPlaying) pause();
                       else if (isActive) resume();
                       else
-                        playVerse({
-                          ref: verse.ref,
-                          surah: verse.surah,
-                          ayah: verse.ayah,
-                          surahName: verse.surahName,
-                        });
+                        playGraph(
+                          verses.slice(index).map((v) => ({
+                            ref: v.ref,
+                            surah: v.surah,
+                            ayah: v.ayah,
+                            surahName: v.surahName,
+                          }))
+                        );
                     }}
                     aria-label={isThisPlaying ? t("pauseRecitation") : t("listenToRecitation")}
                     className={cn(isActive && "border-teal text-teal")}
