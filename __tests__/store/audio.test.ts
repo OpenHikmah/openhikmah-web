@@ -230,6 +230,21 @@ describe("audio store", () => {
     expect(useAudioStore.getState().queueIndex).toBe(0);
   });
 
+  it("next() and prev() from a paused state mark playback as playing", async () => {
+    useAudioStore.getState().playGraph([verseA, verseB, verseC]);
+    pendingPlays[0].resolve();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    useAudioStore.getState().pause();
+    useAudioStore.getState().next();
+    expect(useAudioStore.getState().isPlaying).toBe(true);
+
+    useAudioStore.getState().pause();
+    useAudioStore.getState().prev();
+    expect(useAudioStore.getState().isPlaying).toBe(true);
+  });
+
   it("prev() at the start of the queue is a no-op", () => {
     useAudioStore.getState().playVerse(verseA);
     useAudioStore.getState().prev();
