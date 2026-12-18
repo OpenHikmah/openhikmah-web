@@ -11,6 +11,7 @@ const { authedUser } = vi.hoisted(() => ({ authedUser: { current: null as unknow
 vi.mock("@/lib/auth/social-auth", () => ({
   requireUser: vi.fn(async () => authedUser.current),
   invalidateTokenCache: vi.fn(),
+  broadcastUserCacheInvalidation: vi.fn(),
 }));
 
 import { db } from "@/lib/infra/db";
