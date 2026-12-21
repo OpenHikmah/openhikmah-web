@@ -21,7 +21,10 @@ function decodeEntities(s: string): string {
   return s
     .replace(/&#(\d+);/g, (m, n: string) => fromCodePointOrKeep(m, parseInt(n, 10)))
     .replace(/&#x([0-9a-f]+);/gi, (m, n: string) => fromCodePointOrKeep(m, parseInt(n, 16)))
-    .replace(/&([a-z]+);/gi, (m, name: string) => ENTITIES[name.toLowerCase()] ?? m);
+    .replace(/&([a-z]+);/gi, (m, name: string) => {
+      const key = name.toLowerCase();
+      return Object.hasOwn(ENTITIES, key) ? ENTITIES[key] : m;
+    });
 }
 
 /**

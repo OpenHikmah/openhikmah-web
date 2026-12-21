@@ -46,4 +46,10 @@ describe("stripTags", () => {
   it("preserves Arabic text", () => {
     expect(stripTags("<span>بِسْمِ ٱللَّهِ</span>")).toBe("بِسْمِ ٱللَّهِ");
   });
+
+  it("leaves Object.prototype property names as literal text", () => {
+    expect(stripTags("&constructor; &toString; &valueOf;")).toBe(
+      "&constructor; &toString; &valueOf;"
+    );
+  });
 });
