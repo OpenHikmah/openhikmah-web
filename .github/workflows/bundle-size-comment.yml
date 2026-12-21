@@ -85,8 +85,18 @@ jobs:
               'Scope: total shipped client JS matching `.next/static/**/*.js`, including route-level and dynamically imported chunks. This is intentionally not an initial-load-only budget.',
             ].join('\n')
 
-            const issue_number = parseInt(fs.readFileSync('pr-number/pr-number.txt', 'utf8').trim(), 10)
+            // pr-number.txt comes from the fork's own run: only trust it if that
+            // PR's head is the commit this workflow_run actually built.
+            const rawNumber = fs.readFileSync('pr-number/pr-number.txt', 'utf8').trim()
+            if (!/^[0-9]+$/.test(rawNumber)) {
+              throw new Error('pr-number.txt is not a number')
+            }
+            const issue_number = parseInt(rawNumber, 10)
             const { owner, repo } = context.repo
+            const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number: issue_number })
+            if (pull.head.sha !== context.payload.workflow_run.head_sha) {
+              throw new Error(`PR #${issue_number} head does not match the workflow run commit`)
+            }
             const { data: comments } = await github.rest.issues.listComments({ owner, repo, issue_number, per_page: 100 })
             const existing = comments.find((comment) => comment.user.type === 'Bot' && comment.body.includes(marker))
 
