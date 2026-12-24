@@ -1,5 +1,5 @@
 import { callAI, type CallAiOptions } from "@/lib/ai/ai";
-import { looksLikeRefusal } from "@/lib/ai/refusal";
+import { AiRefusedError, looksLikeRefusal } from "@/lib/ai/refusal";
 import { TANZIH_CONSTRAINT, containsTashbih } from "@/lib/ai/theological-constraints";
 import { incr } from "@/lib/infra/metrics";
 import {
@@ -256,6 +256,7 @@ export async function checkTranslationMeaning(
       throw err;
     }
     console.error("translateReason: meaning check failed:", err);
+    if (err instanceof AiRefusedError) return "refusal";
     return "failed";
   }
 }
@@ -297,7 +298,17 @@ export async function translateReason(
   const prompt = `Translate the following sentence into ${language}. Preserve its meaning exactly — do not add, remove, or alter any theological claim, and maintain ${TANZIH_CONSTRAINT}. Return ONLY the translated sentence, with no quotation marks, labels, or explanation.
 
 Sentence: "${reason}"`;
-  const translated = (await callAI(prompt, opts)).trim();
+  let translated: string;
+  try {
+    translated = (await callAI(prompt, opts)).trim();
+  } catch (err) {
+    if (!(err instanceof AiRefusedError)) throw err;
+    verifyHooks?.pacer?.noteRequest();
+    console.error(`translateReason: translation into ${language} refused:`, err);
+    incr("translation_rejected_refusal");
+    onRejected?.("refusal");
+    return "";
+  }
   // The caller paces and notes this request only after we return, which is
   // after the meaning check's own calls; note it now so the first check is
   // spaced from it like every other request.
