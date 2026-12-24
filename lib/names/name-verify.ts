@@ -1,5 +1,5 @@
 import { callAI } from "@/lib/ai/ai";
-import { looksLikeRefusal } from "@/lib/ai/refusal";
+import { AiRefusedError, looksLikeRefusal } from "@/lib/ai/refusal";
 import { TANZIH_CONSTRAINT } from "@/lib/ai/theological-constraints";
 import { incr } from "@/lib/infra/metrics";
 import type { DivineName } from "@/lib/names/divine-names/types";
@@ -43,6 +43,11 @@ async function ask(prompt: string, ctx: GenerationContext, what: string): Promis
     text = await callAI(prompt, { feature: "names", provider: ctx.provider, model: ctx.model });
   } catch (err) {
     console.error(`Name verification (${what}): call failed, discarding content:`, err);
+    if (err instanceof AiRefusedError) {
+      incr("names_ai_refusal");
+      ctx.markRefusal();
+      return null;
+    }
     incr("names_verify_call_failed");
     return null;
   }

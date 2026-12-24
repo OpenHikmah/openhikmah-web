@@ -76,6 +76,7 @@ vi.mock("@/lib/ai/ai", () => ({
 import { GET as getPairings } from "@/app/api/names/[slug]/pairings/route";
 import { approveNameVerification } from "../test-utils/name-verification";
 import { GET as getVerses } from "@/app/api/names/[slug]/verses/route";
+import { AiRefusedError } from "@/lib/ai/refusal";
 import { counterSnapshot } from "@/lib/infra/metrics";
 import { TANZIH_CONSTRAINT } from "@/lib/ai/theological-constraints";
 import { GET as getReflection } from "@/app/api/names/[slug]/reflection/route";
@@ -258,6 +259,22 @@ describe("names AI routes — model output validation", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([]);
     expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("returned a refusal"));
+    errorSpy.mockRestore();
+  });
+
+  it.each([
+    ["reflection", getReflection],
+    ["pairings", getPairings],
+    ["verses", getVerses],
+  ] as const)("%s: a thrown AiRefusedError does not retry against Gemini", async (path, GET) => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mockCallAI.mockRejectedValue(new AiRefusedError("claude", "claude-opus-4-7"));
+
+    const res = await GET(req("ar-rahman", path), params("ar-rahman"));
+
+    expect(res.status).toBe(200);
+    expect(mockCallAI).toHaveBeenCalledTimes(1);
+    expect(mockInsertValues).not.toHaveBeenCalled();
     errorSpy.mockRestore();
   });
 
@@ -1024,6 +1041,17 @@ describe("names AI routes — model output validation", () => {
 
       expect(res.status).toBe(200);
       expect((await res.json())[0].reason).toMatch(/^Contains a form of/);
+      expect(versesCacheWrites()).toHaveLength(0);
+    });
+
+    it("a thrown AiRefusedError in the reason call does not retry against Gemini", async () => {
+      mockSearchFetch(["2:255"]);
+      mockCallAI.mockRejectedValue(new AiRefusedError("claude", "claude-opus-4-7"));
+
+      const res = await getVerses(req("ar-rahman", "verses"), params("ar-rahman"));
+
+      expect((await res.json())[0].reason).toMatch(/^Contains a form of/);
+      expect(mockCallAI).toHaveBeenCalledTimes(1);
       expect(versesCacheWrites()).toHaveLength(0);
     });
 

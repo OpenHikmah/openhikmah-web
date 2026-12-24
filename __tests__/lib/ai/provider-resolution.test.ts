@@ -153,7 +153,8 @@ describe("model resolution", () => {
     const res = await callAIDetailed("hi");
     expect(res.model).toBe("claude-opus-4-7");
     expect(mockClaudeCreate).toHaveBeenCalledWith(
-      expect.objectContaining({ model: "claude-opus-4-7" })
+      expect.objectContaining({ model: "claude-opus-4-7" }),
+      { signal: undefined }
     );
   });
 

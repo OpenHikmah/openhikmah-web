@@ -1,3 +1,21 @@
+import type { Provider } from "@/lib/ai/models";
+
+/**
+ * The provider itself reported a refusal (Claude's `stop_reason: "refusal"`), so
+ * any text it returned is cut off or missing. Thrown rather than returned, and
+ * handled like a `looksLikeRefusal` hit: callers must call `markRefusal()`, or
+ * the Claude->Gemini fallback answers what Claude declined.
+ */
+export class AiRefusedError extends Error {
+  constructor(
+    readonly provider: Provider,
+    readonly model: string
+  ) {
+    super(`${provider} (${model}) refused the request`);
+    this.name = "AiRefusedError";
+  }
+}
+
 /**
  * Heuristic: does an AI response *begin* with a refusal / disclaimer opener?
  *

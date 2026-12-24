@@ -11,6 +11,7 @@ import {
   classifyGeminiError,
   perMinuteBackoffMs,
 } from "@/lib/ai/gemini-errors";
+import { AiRefusedError } from "@/lib/ai/refusal";
 import { interruptibleSleep } from "@/lib/infra/sleep";
 
 /** The distinct LLM-backed features that can be pointed at different providers. */
@@ -41,8 +42,8 @@ export interface CallAiOptions {
   /** Explicit Gemini API key for this call — the admin backfill loop's per-key
    *  pick. When set, overrides `process.env.GEMINI_API_KEY`. Ignored for Claude. */
   apiKey?: string;
-  /** Cooperative-cancel signal. Currently only Gemini honours it, to abort a
-   *  rate-limit backoff wait mid-sleep when the admin stops the job. */
+  /** Cooperative-cancel signal: aborts the in-flight request, and Gemini's
+   *  rate-limit backoff wait, when the admin stops the job. */
   signal?: AbortSignal;
 }
 
@@ -149,7 +150,7 @@ export async function callAIDetailed(prompt: string, opts: CallAiOptions = {}): 
   const model = await resolveModel(opts.feature, provider, opts.model);
   return provider === "gemini"
     ? callGemini(prompt, model, opts.apiKey, opts.signal)
-    : callClaude(prompt, model);
+    : callClaude(prompt, model, opts.signal);
 }
 
 /**
@@ -161,14 +162,18 @@ export async function callAI(prompt: string, opts: CallAiOptions = {}): Promise<
   return (await callAIDetailed(prompt, opts)).text;
 }
 
-async function callClaude(prompt: string, model: string): Promise<AiResult> {
+async function callClaude(prompt: string, model: string, signal?: AbortSignal): Promise<AiResult> {
   const client = new Anthropic();
-  const message = await client.messages.create({
-    model,
-    max_tokens: 4096,
-    thinking: { type: "adaptive" },
-    messages: [{ role: "user", content: prompt }],
-  });
+  const message = await client.messages.create(
+    {
+      model,
+      max_tokens: 4096,
+      thinking: { type: "adaptive" },
+      messages: [{ role: "user", content: prompt }],
+    },
+    { signal }
+  );
+  if (message.stop_reason === "refusal") throw new AiRefusedError("claude", model);
   if (message.stop_reason === "max_tokens") throw new AiTruncatedError("claude", model);
   const block = message.content.find((b) => b.type === "text");
   if (!block || block.type !== "text") throw new Error("No text block in Claude response");

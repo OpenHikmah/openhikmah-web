@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callAI } from "@/lib/ai/ai";
 import { translateReason } from "@/lib/ai/translate";
-import { looksLikeRefusal } from "@/lib/ai/refusal";
+import { AiRefusedError, looksLikeRefusal } from "@/lib/ai/refusal";
 import { getNameBySlug } from "@/lib/names/divine-names";
 import { verseMentionsName } from "@/lib/names/name-verse-match";
 import { isValidRef } from "@/lib/quran/quran-corpus";
@@ -147,6 +147,10 @@ Output format:
     // The response is still served with default reasons, but not cached, so
     // a later request retries — log so a persistently failing call is visible.
     console.error(`Name verses: failed to parse AI reasons for ${transliteration}:`, err);
+    if (err instanceof AiRefusedError) {
+      incr("names_ai_refusal");
+      ctx.markRefusal();
+    }
     return new Map();
   }
 }
@@ -225,6 +229,10 @@ Return ONLY a JSON array:
     // Empty result is not cached (it retries), but log the parse failure so a
     // broken prompt surfaces instead of silently re-invoking the AI forever.
     console.error(`Name verses: AI fallback failed for ${transliteration}:`, err);
+    if (err instanceof AiRefusedError) {
+      incr("names_ai_refusal");
+      ctx.markRefusal();
+    }
     return [];
   }
 }
