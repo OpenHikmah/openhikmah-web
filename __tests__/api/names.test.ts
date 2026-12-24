@@ -216,6 +216,41 @@ describe("GET /api/names/[slug]/verses", () => {
     }
   });
 
+  it("de-duplicates repeated refs in the AI-fallback verse list", async () => {
+    mockCreate.mockReset();
+    mockCreate.mockImplementation(async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify([
+            { ref: "2:255", reason: "Verse of the Throne manifests Al-Hayy and Al-Qayyum." },
+            { ref: "2:255", reason: "The same verse proposed a second time." },
+            { ref: "3:18", reason: "Allah witnesses His own oneness." },
+            { ref: "59:22", reason: "Enumerates divine attributes directly." },
+            { ref: "112:1", reason: "Al-Ahad — pure singularity." },
+            { ref: "24:35", reason: "The Light verse expresses An-Nur." },
+          ]),
+        },
+      ],
+    }));
+    mockFetch.mockImplementation(async (url: string) => {
+      if (typeof url !== "string") return { ok: false };
+      if (new URL(url).hostname === "api.quran.com")
+        return { ok: true, json: async () => ({ search: { results: [] } }) };
+      if (url.includes("ar.alafasy")) return arabicResp();
+      if (url.includes("en.sahih")) return transResp();
+      return { ok: false };
+    });
+
+    const req = new NextRequest("http://localhost/api/names/ar-rahman/verses");
+    const res = await getNameVerses(req, params("ar-rahman"));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    const refs = body.map((verse: { ref: string }) => verse.ref);
+    expect(refs).toEqual(["2:255", "3:18", "59:22", "112:1", "24:35"]);
+    expect(new Set(refs).size).toBe(refs.length);
+  });
+
   // CodeQL js/incomplete-multi-character-sanitization: a single
   // `/<[^>]*>/g` pass leaves `ipt>` from a nested tag and keeps an
   // unterminated `<script` untouched.
