@@ -1,5 +1,7 @@
 import { screen, act, fireEvent } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { NextIntlClientProvider } from "next-intl";
+import en from "@/messages/en.json";
 import { renderWithIntl } from "../../test-utils/render-with-intl";
 
 let mockSearchParams = new URLSearchParams({ q: "mercy" });
@@ -252,6 +254,71 @@ describe("SearchPageClient — direct navigation clears a pending debounced navi
 
     // The stale debounced navigate() for the typed query must never fire.
     expect(mockReplace).not.toHaveBeenCalled();
+  });
+});
+
+describe("SearchPageClient — input stays in sync with the URL query", () => {
+  const mockFetch = vi.fn();
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    mockSearchParams = new URLSearchParams();
+    mockReplace.mockReset();
+    vi.stubGlobal("fetch", mockFetch);
+    mockFetch.mockReset();
+    mockFetch.mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ results: [], total: 0, page: 1, pageSize: 20 }), {
+          status: 200,
+        })
+      )
+    );
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    mockSearchParams = new URLSearchParams({ q: "mercy" });
+  });
+
+  it("keeps a trailing space when the debounce navigates to the trimmed query", async () => {
+    const { rerender } = renderWithIntl(<SearchPageClient />);
+    const input = screen.getByRole("textbox", { name: /search verses/i });
+
+    fireEvent.change(input, { target: { value: "day " } });
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(mockReplace).toHaveBeenCalledWith("/search?q=day&page=1");
+
+    mockSearchParams = new URLSearchParams({ q: "day", page: "1" });
+    await act(async () => {
+      rerender(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <SearchPageClient />
+        </NextIntlClientProvider>
+      );
+    });
+
+    expect(input).toHaveValue("day ");
+  });
+
+  it("updates the input when back/forward changes the query", async () => {
+    mockSearchParams = new URLSearchParams({ q: "mercy" });
+    const { rerender } = renderWithIntl(<SearchPageClient />);
+    const input = screen.getByRole("textbox", { name: /search verses/i });
+    expect(input).toHaveValue("mercy");
+
+    mockSearchParams = new URLSearchParams({ q: "patience" });
+    await act(async () => {
+      rerender(
+        <NextIntlClientProvider locale="en" messages={en}>
+          <SearchPageClient />
+        </NextIntlClientProvider>
+      );
+    });
+
+    expect(input).toHaveValue("patience");
   });
 });
 
