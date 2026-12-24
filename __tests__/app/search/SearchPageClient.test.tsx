@@ -4,8 +4,9 @@ import { renderWithIntl } from "../../test-utils/render-with-intl";
 
 let mockSearchParams = new URLSearchParams({ q: "mercy" });
 const mockReplace = vi.fn();
+const mockRouter = { push: vi.fn(), replace: mockReplace };
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: mockReplace }),
+  useRouter: () => mockRouter,
   useSearchParams: () => mockSearchParams,
   usePathname: () => "/search",
 }));
@@ -61,6 +62,61 @@ describe("SearchPageClient — rate-limit vs. genuine empty results", () => {
     });
 
     expect(screen.getByText(/no exact matches/i)).toBeInTheDocument();
+  });
+});
+
+describe("SearchPageClient — page number past the last page", () => {
+  const mockFetch = vi.fn();
+
+  const respondWith = (body: { total: number; page: number }) =>
+    mockFetch.mockResolvedValueOnce(
+      new Response(JSON.stringify({ results: [], pageSize: 20, ...body }), { status: 200 })
+    );
+
+  beforeEach(() => {
+    mockReplace.mockReset();
+    vi.stubGlobal("fetch", mockFetch);
+    mockFetch.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    mockSearchParams = new URLSearchParams({ q: "mercy" });
+  });
+
+  it("goes to page 1 instead of claiming there are no matches", async () => {
+    mockSearchParams = new URLSearchParams({ q: "mercy", page: "9" });
+    respondWith({ total: 30, page: 9 });
+
+    await act(async () => {
+      renderWithIntl(<SearchPageClient />);
+    });
+
+    expect(mockReplace).toHaveBeenCalledTimes(1);
+    expect(mockReplace).toHaveBeenCalledWith("/search?q=mercy&page=1");
+    expect(screen.queryByText(/no exact matches/i)).not.toBeInTheDocument();
+  });
+
+  it("still shows the no-match copy on a late page when nothing matches at all", async () => {
+    mockSearchParams = new URLSearchParams({ q: "mercy", page: "9" });
+    respondWith({ total: 0, page: 9 });
+
+    await act(async () => {
+      renderWithIntl(<SearchPageClient />);
+    });
+
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(screen.getByText(/no exact matches/i)).toBeInTheDocument();
+  });
+
+  it("does not redirect when page 1 itself comes back empty", async () => {
+    respondWith({ total: 30, page: 1 });
+
+    await act(async () => {
+      renderWithIntl(<SearchPageClient />);
+    });
+
+    expect(mockReplace).not.toHaveBeenCalled();
   });
 });
 

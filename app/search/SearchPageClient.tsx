@@ -83,6 +83,7 @@ export function SearchPageClient() {
     }
     const controller = new AbortController();
     abortRef.current = controller;
+    let redirecting = false;
     setLoading(true);
     setError(false);
     setKeywordUnavailable(false);
@@ -99,6 +100,14 @@ export function SearchPageClient() {
         }
         if (!res.ok) throw new Error();
         const json: SearchResponse = await res.json();
+        // A page past the last one (an edited URL, or fewer hits after a language
+        // switch) has matches but no rows. Stay in the loading state until the
+        // navigation lands, so "no exact matches" never flashes.
+        if (page > 1 && json.total > 0 && json.results.length === 0) {
+          redirecting = true;
+          router.replace(buildHref(q, 1));
+          return;
+        }
         setKeywordUnavailable(res.headers.get("x-search-error") === "keyword-unavailable");
         setData(json);
       })
@@ -109,11 +118,11 @@ export function SearchPageClient() {
         }
       })
       .finally(() => {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!controller.signal.aborted && !redirecting) setLoading(false);
       });
 
     return () => controller.abort();
-  }, [q, page, retryCount, uiLocale]);
+  }, [q, page, retryCount, uiLocale, router]);
 
   // Any direct navigation (example chip, navigate() calls in general) should win
   // over a still-pending debounced navigation from earlier typing — otherwise
