@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import { DEFAULT_RECITER } from "@/lib/quran/audio";
+import { DEFAULT_RECITER, isValidReciter } from "@/lib/quran/audio";
 import { CARD_HEIGHT_WITH_ARABIC, CARD_HEIGHT_WITHOUT_ARABIC } from "@/lib/canvas/canvas-layout";
 import { LOCALE_COOKIE, EDITION_COOKIE, type Locale } from "@/lib/i18n/config";
 
@@ -86,6 +86,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
         return {
           ...current,
           ...p,
+          reciter: p.reciter && isValidReciter(p.reciter) ? p.reciter : DEFAULT_RECITER,
           canvasPrefs: { ...DEFAULT_CANVAS_PREFS, ...p.canvasPrefs },
         };
       },

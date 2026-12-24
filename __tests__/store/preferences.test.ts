@@ -92,6 +92,18 @@ describe("preferences store", () => {
     expect(usePreferencesStore.getState().canvasPrefs.showArabic).toBe(false);
   });
 
+  it.each([
+    ["replaces an unknown saved reciter with the default", "ar.unknown", DEFAULT_RECITER],
+    ["keeps a valid saved reciter", "ar.husary", "ar.husary"],
+  ])("%s", async (_name, saved, expected) => {
+    localStorage.setItem(
+      "open-hikmah-preferences",
+      JSON.stringify({ state: { uiLocale: "en", reciter: saved }, version: 0 })
+    );
+    await usePreferencesStore.persist.rehydrate();
+    expect(usePreferencesStore.getState().reciter).toBe(expected);
+  });
+
   it("assumes the taller card height only while Arabic is shown on cards", () => {
     expect(CARD_HEIGHT_WITH_ARABIC).toBeGreaterThan(CARD_HEIGHT_WITHOUT_ARABIC);
 
