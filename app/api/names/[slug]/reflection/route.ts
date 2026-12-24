@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { callAI } from "@/lib/ai/ai";
-import { looksLikeRefusal } from "@/lib/ai/refusal";
+import { AiRefusedError, looksLikeRefusal } from "@/lib/ai/refusal";
 import { getNameBySlug } from "@/lib/names/divine-names";
 import { getOrGenerateNameContent, hashNameSource } from "@/lib/names/name-content";
 import { verifyReflection } from "@/lib/names/name-verify";
@@ -102,6 +102,11 @@ async function getReflection(
         // buildReasons/fallbackAIVerses in verses/route.ts tolerate a provider
         // failure instead of 500ing the whole page section.
         console.error(`Reflection: AI call failed for ${slug}:`, err);
+        if (err instanceof AiRefusedError) {
+          incr("names_ai_refusal");
+          ctx.markRefusal();
+          return "";
+        }
         incr("names_ai_call_error");
         return "";
       }
