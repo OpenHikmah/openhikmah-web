@@ -358,8 +358,11 @@ async function settledToRefs(fromRef: string, kind: EdgeKind, locale: Locale): P
 
 /**
  * Ensures every target locale has a translated copy of each English reason for
- * this cell. Skips rows that already exist. Returns the rows inserted and, if a
- * budget ran out mid-cell, the reason the run must stop.
+ * this cell. Skips rows that already exist. Returns the reason the run must stop
+ * if a budget ran out mid-cell.
+ *
+ * `onInserted` fires once per row written, as it is written, so the count
+ * survives when Stop or a quota error throws partway through the cell.
  *
  * `budget.spend()` is called before every translation request — it debits the
  * shared call/cost counters and returns false once either ceiling is hit, so a
@@ -372,9 +375,10 @@ async function translateCellReasons(
   provider: Provider,
   model: string,
   budget: { spend: () => boolean; stoppedReason: StoppedReason | null },
+  onInserted: () => void,
   gen: { apiKey?: string; signal?: AbortSignal; pacer?: Pacer } = {}
-): Promise<{ inserted: number; stoppedReason: StoppedReason | null }> {
-  if (locales.length === 0) return { inserted: 0, stoppedReason: null };
+): Promise<StoppedReason | null> {
+  if (locales.length === 0) return null;
 
   const enRows = await db
     .select({ toRef: connections.toRef, reason: connections.reason })
@@ -387,15 +391,13 @@ async function translateCellReasons(
         eq(connections.locale, "en")
       )
     );
-  if (enRows.length === 0) return { inserted: 0, stoppedReason: null };
-
-  let inserted = 0;
+  if (enRows.length === 0) return null;
 
   for (const locale of locales) {
     const existing = new Set(await settledToRefs(fromRef, kind, locale));
     for (const en of enRows) {
       if (existing.has(en.toRef)) continue;
-      if (!budget.spend()) return { inserted, stoppedReason: budget.stoppedReason };
+      if (!budget.spend()) return budget.stoppedReason;
       await gen.pacer?.waitTurn();
 
       let translated: string;
@@ -421,7 +423,7 @@ async function translateCellReasons(
         // No room left to verify this translation, and it is never persisted
         // unverified: stop the pass cleanly; a later run redoes it.
         if (err instanceof TranslationBudgetExhaustedError) {
-          return { inserted, stoppedReason: budget.stoppedReason };
+          return budget.stoppedReason;
         }
         // A daily-quota hit or an invalid key is not a translation problem —
         // bubble it to the single handler in runConnectionBatch so the pass ends
@@ -464,7 +466,7 @@ async function translateCellReasons(
         .onConflictDoNothing()
         .returning({ toRef: connections.toRef });
       if (rows.length > 0) {
-        inserted++;
+        onInserted();
 
         // Cost/audit visibility for translation spend (tokens not tracked
         // here). Only when a row was actually written — onConflictDoNothing
@@ -479,7 +481,7 @@ async function translateCellReasons(
       }
     }
   }
-  return { inserted, stoppedReason: null };
+  return null;
 }
 
 async function upsertCoverage(
@@ -665,19 +667,19 @@ export async function runConnectionBatch(
 
       if (!exhaustedThisCell) {
         const activeCount = (await activeToRefs(cell.fromRef, cell.kind, "en")).length;
-        const xlt = await translateCellReasons(
+        const xltStopped = await translateCellReasons(
           cell.fromRef,
           cell.kind,
           opts.locales,
           opts.provider,
           model,
           budget,
+          () => summary.translated++,
           { apiKey: opts.apiKey, signal, pacer }
         );
-        summary.translated += xlt.inserted;
         await upsertCoverage(cell.fromRef, cell.kind, { activeCount, lastError: null });
-        if (xlt.stoppedReason) {
-          summary.stoppedReason = xlt.stoppedReason;
+        if (xltStopped) {
+          summary.stoppedReason = xltStopped;
           summary.cellsProcessed++;
           break;
         }
