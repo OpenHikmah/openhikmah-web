@@ -59,10 +59,12 @@ export function SearchPageClient() {
   const abortRef = useRef<AbortController | null>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Keep the input in sync when navigating via browser back/forward.
+  // Keep the input in sync when navigating via browser back/forward. The
+  // debounce navigates to the trimmed query, so an input that differs from q
+  // only by surrounding whitespace is left alone: the user is mid-phrase.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setInputValue(q);
+    setInputValue((current) => (current.trim() === q ? current : q));
   }, [q]);
 
   // Clear pending debounce on unmount to avoid a stale navigation firing
