@@ -82,6 +82,20 @@ describe("classifyGeminiError", () => {
     expect(info.cls).toBe("daily");
   });
 
+  it("reads the wait from a Retry-After header in the message", () => {
+    const info = classifyGeminiError(fetchError(429, [], "429 Too Many Requests, Retry-After: 30"));
+    expect(info.cls).toBe("other-429");
+    expect(info.retryAfterMs).toBe(30_000);
+  });
+
+  it("reclassifies as daily when Retry-After exceeds the cap", () => {
+    const info = classifyGeminiError(
+      fetchError(429, [], "429 Too Many Requests, Retry-After: 121")
+    );
+    expect(info.cls).toBe("daily");
+    expect(info.retryAfterMs).toBe(121_000);
+  });
+
   it("treats the cap boundary as inclusive — exactly the cap stays per-minute, just past it is daily", () => {
     const retry = (ms: number) => ({
       "@type": "type.googleapis.com/google.rpc.RetryInfo",
