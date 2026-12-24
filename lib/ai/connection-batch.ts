@@ -433,6 +433,8 @@ async function translateCellReasons(
         ) {
           throw err;
         }
+        // Stop aborted the request: let runConnectionBatch report "cancelled".
+        if (gen.signal?.aborted) throw err;
         gen.pacer?.noteRequest();
         console.error(`connection-batch: translation failed ${fromRef} ${kind} ${locale}:`, err);
         incr("connection_batch_translate_failed");
