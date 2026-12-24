@@ -301,6 +301,37 @@ describe("runConnectionBatch (integration, real Postgres)", () => {
     ).toBe(true);
   });
 
+  it("stops translating the cell when Stop aborts a translation in flight", async () => {
+    await seed("1:1");
+    await seed("2:255");
+    await seed("3:18");
+    const ac = new AbortController();
+    let translations = 0;
+    mockCallAI.mockImplementation(async (prompt: string) => {
+      if (prompt.startsWith("Translate the following sentence")) {
+        translations++;
+        ac.abort();
+        throw new DOMException("Request was aborted.", "AbortError");
+      }
+      return JSON.stringify([
+        { ref: "2:255", reason: "This verse describes the throne and vast divine knowledge." },
+        { ref: "3:18", reason: "Both verses bear witness to the absolute oneness of God." },
+      ]);
+    });
+
+    const summary = await runConnectionBatch(
+      { mode: "baseline", provider: "claude", locales: ["tr"], maxCalls: 500, maxCostUsd: 100 },
+      hooks,
+      ac.signal
+    );
+
+    expect(summary.stoppedReason).toBe("cancelled");
+    expect(translations).toBe(1);
+    // The interrupted cell is not written up as done.
+    const coverage = await db.select().from(connectionCoverage);
+    expect(coverage.filter((row) => row.lastAttemptAt !== null)).toEqual([]);
+  });
+
   it("stops immediately with reason 'cancelled' when the signal is already aborted", async () => {
     await seed("1:1");
     await seed("2:255");
