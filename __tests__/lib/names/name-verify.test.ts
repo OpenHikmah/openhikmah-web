@@ -6,6 +6,7 @@ vi.mock("@/lib/infra/metrics", () => ({ incr: mockIncr }));
 
 import { verifyReflection, verifyPairings } from "@/lib/names/name-verify";
 import { getNameBySlug } from "@/lib/names/divine-names";
+import { AiRefusedError } from "@/lib/ai/refusal";
 import { TANZIH_CONSTRAINT } from "@/lib/ai/theological-constraints";
 
 const name = getNameBySlug("ar-rahman")!;
@@ -60,6 +61,14 @@ describe("verifyReflection", () => {
     const spy = errSpy();
     expect(await verifyReflection(name, "A reflection.", ctx)).toBe(false);
     expect(mockIncr).toHaveBeenCalledWith("names_verify_call_failed");
+    spy.mockRestore();
+  });
+
+  it("marks a thrown AiRefusedError as a refusal", async () => {
+    mockCallAI.mockRejectedValue(new AiRefusedError("claude", "claude-opus-4-7"));
+    const spy = errSpy();
+    expect(await verifyReflection(name, "A reflection.", ctx)).toBe(false);
+    expect(markRefusal).toHaveBeenCalledOnce();
     spy.mockRestore();
   });
 
