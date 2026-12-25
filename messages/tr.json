@@ -60,7 +60,7 @@
     "pauseRecitation": "Kıraati duraklat",
     "playRecitation": "Kıraati oynat",
     "tourStep1Title": "Başlamak için bir ayet arayın",
-    "tourStep1Body": "⌘K tuşuna basın (veya Ara'ya dokunun) ve herhangi bir ayeti referans, anahtar kelime veya anlama göre arayın.",
+    "tourStep1Body": "{shortcut} tuşuna basın (veya Ara'ya dokunun) ve herhangi bir ayeti referans, anahtar kelime veya anlama göre arayın.",
     "tourStep2Title": "Bağlantılarını genişletin",
     "tourStep2Body": "İlgili ayetleri ortaya çıkarmak için bir ayetin genişletme kontrolünü kullanın — ortak kök, tema veya karşıtlığa göre.",
     "tourStep3Title": "Neden bağlantılı olduklarını okuyun",

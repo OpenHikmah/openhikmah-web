@@ -60,7 +60,7 @@
     "pauseRecitation": "Pause recitation",
     "playRecitation": "Play recitation",
     "tourStep1Title": "Search a verse to begin",
-    "tourStep1Body": "Press ⌘K (or tap Search) and look up any verse by reference, keyword, or meaning.",
+    "tourStep1Body": "Press {shortcut} (or tap Search) and look up any verse by reference, keyword, or meaning.",
     "tourStep2Title": "Expand its connections",
     "tourStep2Body": "Use a verse's expand control to surface related verses — by shared root, theme, or contrast.",
     "tourStep3Title": "Read why they connect",

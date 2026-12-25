@@ -60,7 +60,7 @@
     "pauseRecitation": "Qiraəti dayandır",
     "playRecitation": "Qiraəti oxut",
     "tourStep1Title": "Başlamaq üçün ayə axtarın",
-    "tourStep1Body": "⌘K düyməsini basın (və ya Axtar-a toxunun) və istənilən ayəni istinad, açar söz və ya məna üzrə axtarın.",
+    "tourStep1Body": "{shortcut} düyməsini basın (və ya Axtar-a toxunun) və istənilən ayəni istinad, açar söz və ya məna üzrə axtarın.",
     "tourStep2Title": "Əlaqələrini genişləndirin",
     "tourStep2Body": "Əlaqəli ayələri üzə çıxarmaq üçün ayənin genişləndirmə idarəsindən istifadə edin — ortaq kök, mövzu və ya ziddiyyət üzrə.",
     "tourStep3Title": "Niyə əlaqəli olduqlarını oxuyun",
