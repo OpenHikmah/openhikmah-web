@@ -17,17 +17,18 @@ function mockCanvas() {
 }
 
 function mockReducedMotion(matches: boolean) {
-  vi.spyOn(window, "matchMedia").mockReturnValue({
+  vi.stubGlobal("matchMedia", vi.fn().mockReturnValue({
     matches,
     media: "(prefers-reduced-motion: reduce)",
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
-  } as unknown as MediaQueryList);
+  } as unknown as MediaQueryList));
 }
 
 describe("WaveBackground", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("draws one static frame and schedules no animation loop under prefers-reduced-motion", () => {
