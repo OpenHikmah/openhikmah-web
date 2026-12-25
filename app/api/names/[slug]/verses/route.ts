@@ -215,11 +215,16 @@ Return ONLY a JSON array:
     if (wellFormed.length === 0) {
       noteMalformedReply(transliteration, "fallback reply had no validly-shaped entries");
     }
+    const seenRefs = new Set<string>();
     return wellFormed.filter((item) => {
-      if (!containsTashbih(item.reason)) return true;
-      console.error(`Name verses: dropping Tashbih-phrased AI-fallback reason for ${item.ref}`);
-      incr("names_rejected_tashbih");
-      return false;
+      if (containsTashbih(item.reason)) {
+        console.error(`Name verses: dropping Tashbih-phrased AI-fallback reason for ${item.ref}`);
+        incr("names_rejected_tashbih");
+        return false;
+      }
+      if (seenRefs.has(item.ref)) return false;
+      seenRefs.add(item.ref);
+      return true;
     });
   } catch (err) {
     // Empty result is not cached (it retries), but log the parse failure so a
