@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { FocusScope } from "@radix-ui/react-focus-scope";
 import { useTranslations, useFormatter } from "next-intl";
-import { useCanvasStore, serializeCanvas } from "@/store/canvas";
+import { useCanvasStore, serializeCanvas, isPlaceholderNode } from "@/store/canvas";
 import { useAuthStore } from "@/store/auth";
 import { useSocialStore } from "@/store/social";
 import { useAudioStore } from "@/store/audio";
@@ -228,9 +228,10 @@ export function Header({ onSearchOpen }: HeaderProps) {
 
   const reset = useCanvasStore((s) => s.reset);
   const { armed: clearArmed, trigger: triggerClear } = useArmedConfirm(reset);
-  const nodes = useCanvasStore((s) => s.nodes);
+  const allNodes = useCanvasStore((s) => s.nodes);
   const edges = useCanvasStore((s) => s.edges);
   const requestFit = useCanvasStore((s) => s.requestFit);
+  const nodes = allNodes.filter((n) => !isPlaceholderNode(n));
   const nodeCount = nodes.length;
 
   const accessToken = useAuthStore((s) => s.accessToken);

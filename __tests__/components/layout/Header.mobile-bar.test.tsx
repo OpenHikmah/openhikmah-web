@@ -120,7 +120,7 @@ describe("Header mobile bar — share feedback (issue #755)", () => {
   });
 });
 
-describe("Header mobile bar — signed-out Save (issue #755)", () => {
+describe("Header mobile bar — Save (issues #755, #984)", () => {
   beforeEach(() => {
     mockSignIn.mockReset();
     useAuthStore.setState({ accessToken: null });
@@ -142,5 +142,25 @@ describe("Header mobile bar — signed-out Save (issue #755)", () => {
 
     expect(screen.getByRole("button", { name: "Save workspace" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Sign in to save" })).not.toBeInTheDocument();
+  });
+
+  it("counts only loaded verses when saving during expansion", async ({ onTestFinished }) => {
+    useAuthStore.setState({ accessToken: "tok" });
+    const canvas = useCanvasStore.getState();
+    canvas.addPlaceholders(canvas.nodes[0].id, "thematic", 3, 200);
+    const fetchSpy = vi.spyOn(global, "fetch").mockResolvedValue(new Response());
+    onTestFinished(() => fetchSpy.mockRestore());
+
+    renderWithIntl(<Header onSearchOpen={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "More" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save workspace" }));
+    await screen.findByRole("button", { name: "Saved" });
+
+    const request = fetchSpy.mock.calls.find(([url]) => url === "/api/workspace")?.[1];
+    expect(request?.method).toBe("POST");
+    const { name, data, nodeCount } = JSON.parse(String(request?.body));
+    expect(data.nodes).toHaveLength(1);
+    expect(nodeCount).toBe(data.nodes.length);
+    expect(name).toMatch(/^1 verse\b/);
   });
 });
