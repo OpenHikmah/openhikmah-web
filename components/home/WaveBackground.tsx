@@ -35,7 +35,7 @@ export function WaveBackground() {
       canvas!.height = H * dpr;
       canvas!.style.width = W + "px";
       canvas!.style.height = H + "px";
-      ctx!.scale(dpr, dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
       COLS = Math.ceil(W / STEP) + 2;
       ROWS = Math.ceil(H / STEP) + 2;
     }
@@ -90,17 +90,26 @@ export function WaveBackground() {
     }
 
     function loop() {
-      if (!prefersReduced) draw((performance.now() - start) / 1000);
+      draw((performance.now() - start) / 1000);
       animId = requestAnimationFrame(loop);
     }
 
+    function handleResize() {
+      resize();
+      if (prefersReduced) draw(0);
+    }
+
     resize();
-    window.addEventListener("resize", resize);
-    loop();
+    window.addEventListener("resize", handleResize);
+    if (prefersReduced) {
+      draw(0);
+    } else {
+      loop();
+    }
 
     return () => {
       cancelAnimationFrame(animId);
-      window.removeEventListener("resize", resize);
+      window.removeEventListener("resize", handleResize);
     };
   }, []);
 
