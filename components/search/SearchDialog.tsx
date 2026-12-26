@@ -69,6 +69,12 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
   const fetchPreview = useCallback(async (ref: string, signal: AbortSignal) => {
     setIsSearching(false);
+    setSearchResults([]);
+    setRelatedResults([]);
+    setTotalResults(0);
+    setSearchError(null);
+    setSelectError(false);
+    setHighlightedIndex(-1);
     setPreviewLoading(true);
     setPreviewVerse(null);
     setPreviewError(false);

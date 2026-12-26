@@ -359,6 +359,23 @@ describe("SearchDialog query transitions", () => {
     expect(screen.getByText(/no results found/i)).toBeInTheDocument();
   });
 
+  it("clears stale text search results when switching to a verse preview", async () => {
+    const results = [makeResult("2:1", "Al-Baqarah")];
+    mockFetch
+      .mockResolvedValueOnce(Response.json({ results, total: 5, page: 1, pageSize: 10 }))
+      .mockResolvedValueOnce(Response.json(makeVerse("2:1")));
+    renderWithIntl(<SearchDialog open onClose={vi.fn()} />);
+
+    await typeQuery("guidance");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByText(/view all 5 results/i)).toBeInTheDocument();
+
+    await typeQuery("2:1");
+    expect(screen.getByText(VERSE_TEXT["2:1"].translation)).toBeInTheDocument();
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
+  });
+
   it("clears the preview error so empty search results can appear", async () => {
     mockFetch
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
