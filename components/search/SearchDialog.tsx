@@ -73,7 +73,6 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
     setRelatedResults([]);
     setTotalResults(0);
     setSearchError(null);
-    setSelectError(false);
     setHighlightedIndex(-1);
     setPreviewLoading(true);
     setPreviewVerse(null);
