@@ -69,6 +69,11 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
   const fetchPreview = useCallback(async (ref: string, signal: AbortSignal) => {
     setIsSearching(false);
+    setSearchResults([]);
+    setRelatedResults([]);
+    setTotalResults(0);
+    setSearchError(null);
+    setHighlightedIndex(-1);
     setPreviewLoading(true);
     setPreviewVerse(null);
     setPreviewError(false);
@@ -269,7 +274,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
   function handleQueryChange(value: string) {
     setQuery(value);
-    if (!value.trim()) {
+    const trimmed = value.trim();
+    if (!trimmed) {
       abortRef.current?.abort();
       if (debounceRef.current) clearTimeout(debounceRef.current);
       setPreviewVerse(null);
@@ -282,6 +288,19 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       setHighlightedIndex(-1);
       setSelectError(false);
       setSearchError(null);
+    } else if (/^\d+:\d+$/.test(trimmed)) {
+      setSearchResults([]);
+      setRelatedResults([]);
+      setTotalResults(0);
+      setIsSearching(false);
+      setSearchError(null);
+      setSelectError(false);
+      setHighlightedIndex(-1);
+      // Mark the preview pending now so the empty state cannot flash while
+      // the preview request waits for the debounce.
+      setPreviewVerse(null);
+      setPreviewError(false);
+      setPreviewLoading(true);
     }
   }
 
