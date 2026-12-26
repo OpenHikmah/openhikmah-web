@@ -297,6 +297,11 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       setSearchError(null);
       setSelectError(false);
       setHighlightedIndex(-1);
+      // Mark the preview pending now so the empty state cannot flash while
+      // the preview request waits for the debounce.
+      setPreviewVerse(null);
+      setPreviewError(false);
+      setPreviewLoading(true);
     }
   }
 

@@ -390,6 +390,8 @@ describe("SearchDialog query transitions", () => {
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "2:1" } });
     expect(screen.queryByRole("option")).not.toBeInTheDocument();
     expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/no results found/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog").querySelector(".animate-spin")).not.toBeNull();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(250);
