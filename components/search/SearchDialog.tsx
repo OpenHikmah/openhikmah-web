@@ -275,7 +275,8 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
 
   function handleQueryChange(value: string) {
     setQuery(value);
-    if (!value.trim()) {
+    const trimmed = value.trim();
+    if (!trimmed) {
       abortRef.current?.abort();
       if (debounceRef.current) clearTimeout(debounceRef.current);
       setPreviewVerse(null);
@@ -288,6 +289,14 @@ export function SearchDialog({ open, onClose }: SearchDialogProps) {
       setHighlightedIndex(-1);
       setSelectError(false);
       setSearchError(null);
+    } else if (/^\d+:\d+$/.test(trimmed)) {
+      setSearchResults([]);
+      setRelatedResults([]);
+      setTotalResults(0);
+      setIsSearching(false);
+      setSearchError(null);
+      setSelectError(false);
+      setHighlightedIndex(-1);
     }
   }
 

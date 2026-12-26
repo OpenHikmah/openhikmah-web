@@ -376,6 +376,28 @@ describe("SearchDialog query transitions", () => {
     expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
   });
 
+  it("hides stale text results immediately when a reference is typed", async () => {
+    const results = [makeResult("2:1", "Al-Baqarah")];
+    mockFetch
+      .mockResolvedValueOnce(Response.json({ results, total: 5, page: 1, pageSize: 10 }))
+      .mockResolvedValueOnce(Response.json(makeVerse("2:1")));
+    renderWithIntl(<SearchDialog open onClose={vi.fn()} />);
+
+    await typeQuery("guidance");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    expect(screen.getByText(/view all 5 results/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole("combobox"), { target: { value: "2:1" } });
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+    expect(screen.queryByText(/view all/i)).not.toBeInTheDocument();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(250);
+    });
+    expect(screen.getByText(VERSE_TEXT["2:1"].translation)).toBeInTheDocument();
+    expect(screen.queryByRole("option")).not.toBeInTheDocument();
+  });
+
   it("clears the preview error so empty search results can appear", async () => {
     mockFetch
       .mockResolvedValueOnce(new Response(null, { status: 404 }))
