@@ -404,7 +404,11 @@ export default function SocialPage() {
             )}
 
             {tab === "leaderboard" && (
-              <div {...panelProps("leaderboard")} className="mx-auto max-w-2xl space-y-2">
+              <div
+                {...panelProps("leaderboard")}
+                tabIndex={0}
+                className="mx-auto max-w-2xl space-y-2"
+              >
                 {loadingLeaderboard ? (
                   <div className="flex justify-center py-4">
                     <Loader2 className="h-4 w-4 animate-spin text-teal" />
@@ -427,7 +431,10 @@ export default function SocialPage() {
                   <p className="text-center text-xs text-text-muted">
                     {t("addFriendsToSeeThemHere")}{" "}
                     <button
-                      onClick={() => setTab("friends")}
+                      onClick={() => {
+                        tabRefs.current.friends?.focus();
+                        setTab("friends");
+                      }}
                       className="cursor-pointer text-teal underline"
                     >
                       {t("goToFriends")}

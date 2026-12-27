@@ -255,13 +255,11 @@ describe("SocialPage — tabs expose their selected state", () => {
   beforeEach(async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() =>
-        Promise.resolve(
-          new Response(JSON.stringify({ items: [], hasMore: false, suggestions: [] }), {
-            status: 200,
-          })
-        )
-      )
+      vi.fn((url: string) => {
+        const body =
+          url === "/api/social/challenges" ? [] : { items: [], hasMore: false, suggestions: [] };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      })
     );
     useAuthStore.setState({ accessToken: "test-token", isSessionLoading: false });
     useSocialStore.setState({ userId: 1, username: "me" });
@@ -298,6 +296,18 @@ describe("SocialPage — tabs expose their selected state", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "Challenges" }));
     expectSelected("Challenges");
+  });
+
+  it("keeps the read-only leaderboard panel reachable with the Tab key", () => {
+    expect(screen.getByRole("tabpanel", { name: "Leaderboard" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("moves focus to the Friends tab when Go to Friends is used", () => {
+    const link = screen.getByRole("button", { name: "Go to Friends" });
+    link.focus();
+    fireEvent.click(link);
+    expectSelected("Friends");
+    expect(screen.getByRole("tab", { name: "Friends" })).toHaveFocus();
   });
 
   it.each([
