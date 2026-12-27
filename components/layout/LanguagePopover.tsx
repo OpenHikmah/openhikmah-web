@@ -41,6 +41,8 @@ export function LanguagePopover() {
           {LOCALES.map((locale) => (
             <button
               key={locale.value}
+              type="button"
+              aria-pressed={uiLocale === locale.value}
               onClick={() => {
                 setUiLocale(locale.value);
                 // The cookie write above is synchronous; refresh so the

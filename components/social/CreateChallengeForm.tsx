@@ -133,6 +133,7 @@ export function CreateChallengeForm({
     <button
       key={d}
       type="button"
+      aria-pressed={duration === d}
       onClick={() => setDuration(d)}
       className={cn(
         "cursor-pointer rounded-md border px-3 py-1.5 text-xs font-medium transition-colors",
@@ -177,7 +178,9 @@ export function CreateChallengeForm({
                 </option>
               ))}
             </select>
-            <div className="flex gap-1.5">{durationButtons}</div>
+            <div role="group" aria-label={t("duration")} className="flex gap-1.5">
+              {durationButtons}
+            </div>
             <Input
               type="text"
               value={verseRef}
@@ -248,7 +251,9 @@ export function CreateChallengeForm({
           <span className="block text-[11px] uppercase tracking-wide text-text-muted">
             {t("duration")}
           </span>
-          <div className="flex gap-2">{durationButtons}</div>
+          <div role="group" aria-label={t("duration")} className="flex gap-2">
+            {durationButtons}
+          </div>
         </div>
 
         <Input
