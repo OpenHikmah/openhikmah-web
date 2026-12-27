@@ -14,7 +14,7 @@ test.describe("social", () => {
     authenticatedPage: page,
   }) => {
     await page.goto("/social");
-    await page.getByRole("button", { name: /^friends$/i }).click();
+    await page.getByRole("tab", { name: /^friends$/i }).click();
 
     await page.getByPlaceholder("Search by username…").fill("zzz-nonexistent-user-zzz");
     await expect(page.getByText("No users found.")).toBeVisible();

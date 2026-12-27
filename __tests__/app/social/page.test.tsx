@@ -132,7 +132,7 @@ describe("SocialPage — friend actions preserve loaded pages", () => {
       renderWithIntl(<SocialPage />);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Friends" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Friends" }));
     await screen.findByTestId("friends-count");
     expect(screen.getByTestId("friends-count")).toHaveTextContent("2");
 
@@ -182,7 +182,7 @@ describe("SocialPage — friend actions preserve loaded pages", () => {
       renderWithIntl(<SocialPage />);
     });
 
-    fireEvent.click(screen.getByRole("button", { name: "Friends" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Friends" }));
     await screen.findByTestId("friends-count");
     expect(screen.getByTestId("friend-1")).toBeInTheDocument();
     expect(screen.getByTestId("friend-2")).toBeInTheDocument();
@@ -235,15 +235,93 @@ describe("SocialPage — friend actions preserve loaded pages", () => {
 
     // Switching to Friends and firing a friend action re-fetches the
     // leaderboard too (a new/changed friend can move leaderboard entries).
-    fireEvent.click(screen.getByRole("button", { name: "Friends" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Friends" }));
     fireEvent.click(screen.getByRole("button", { name: "friend-action-trigger" }));
     await act(async () => {});
 
-    fireEvent.click(screen.getByRole("button", { name: "Leaderboard" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Leaderboard" }));
     expect(screen.getByTestId("leaderboard-count")).toHaveTextContent("4");
     expect(screen.getByTestId("leaderboard-entry-1")).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-entry-2")).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-entry-3")).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-entry-4")).toBeInTheDocument();
+  });
+});
+
+describe("SocialPage — tabs expose their selected state", () => {
+  const previousAuth = useAuthStore.getState();
+  const previousSocial = useSocialStore.getState();
+
+  beforeEach(async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        const body =
+          url === "/api/social/challenges" ? [] : { items: [], hasMore: false, suggestions: [] };
+        return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }));
+      })
+    );
+    useAuthStore.setState({ accessToken: "test-token", isSessionLoading: false });
+    useSocialStore.setState({ userId: 1, username: "me" });
+    await act(async () => {
+      renderWithIntl(<SocialPage />);
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useAuthStore.setState(previousAuth);
+    useSocialStore.setState(previousSocial);
+  });
+
+  function expectSelected(name: string) {
+    const selected = screen.getByRole("tab", { selected: true });
+    expect(selected).toHaveAccessibleName(name);
+    expect(selected).toHaveAttribute("tabindex", "0");
+
+    const panel = screen.getByRole("tabpanel", { name });
+    expect(selected).toHaveAttribute("aria-controls", panel.id);
+
+    const others = screen.getAllByRole("tab", { selected: false });
+    expect(others).toHaveLength(2);
+    for (const other of others) expect(other).toHaveAttribute("tabindex", "-1");
+  }
+
+  it("moves aria-selected and the labelled panel with the clicked tab", async () => {
+    expect(screen.getByRole("tablist", { name: "Social" })).toBeInTheDocument();
+    expectSelected("Leaderboard");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Friends" }));
+    expectSelected("Friends");
+
+    fireEvent.click(screen.getByRole("tab", { name: "Challenges" }));
+    expectSelected("Challenges");
+  });
+
+  it("keeps the read-only leaderboard panel reachable with the Tab key", () => {
+    expect(screen.getByRole("tabpanel", { name: "Leaderboard" })).toHaveAttribute("tabindex", "0");
+  });
+
+  it("moves focus to the Friends tab when Go to Friends is used", () => {
+    const link = screen.getByRole("button", { name: "Go to Friends" });
+    link.focus();
+    fireEvent.click(link);
+    expectSelected("Friends");
+    expect(screen.getByRole("tab", { name: "Friends" })).toHaveFocus();
+  });
+
+  it.each([
+    ["ArrowRight", "Leaderboard", "Friends"],
+    ["ArrowRight", "Challenges", "Leaderboard"],
+    ["ArrowLeft", "Friends", "Leaderboard"],
+    ["ArrowLeft", "Leaderboard", "Challenges"],
+    ["Home", "Challenges", "Leaderboard"],
+    ["End", "Leaderboard", "Challenges"],
+  ])("%s moves selection and focus from %s to %s", (key, from, to) => {
+    const start = screen.getByRole("tab", { name: from });
+    fireEvent.click(start);
+    fireEvent.keyDown(start, { key });
+    expectSelected(to);
+    expect(screen.getByRole("tab", { name: to })).toHaveFocus();
   });
 });

@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import {
+  useEffect,
+  useId,
+  useState,
+  useCallback,
+  useRef,
+  type KeyboardEvent as ReactKeyboardEvent,
+} from "react";
 import { useTranslations } from "next-intl";
 import { useAuthStore } from "@/store/auth";
 import { useSocialStore } from "@/store/social";
@@ -21,6 +28,8 @@ import { countPendingReceived } from "@/lib/social/friends";
 import { authFetch } from "@/lib/auth/auth-fetch";
 
 type Tab = "friends" | "leaderboard" | "challenges";
+
+const TABS: Tab[] = ["leaderboard", "friends", "challenges"];
 
 interface FriendEntry {
   id: number;
@@ -56,6 +65,8 @@ export default function SocialPage() {
   const pendingChallengeCount = useSocialStore((s) => s.pendingChallengeCount);
 
   const [tab, setTab] = useState<Tab>("leaderboard");
+  const baseId = useId();
+  const tabRefs = useRef<Partial<Record<Tab, HTMLButtonElement | null>>>({});
   const [challengesList, setChallengesList] = useState<EnrichedChallenge[]>([]);
   // Two paths load challenges (the mount effect and fetchChallenges after a
   // create/respond). Only the most recently started request may apply its result,
@@ -205,6 +216,36 @@ export default function SocialPage() {
     return () => ctrl.abort();
   }, [accessToken, userId, setPendingChallengeCount]);
 
+  const onTabKeyDown = (ev: ReactKeyboardEvent, index: number) => {
+    const last = TABS.length - 1;
+    const target =
+      ev.key === "ArrowRight"
+        ? index === last
+          ? 0
+          : index + 1
+        : ev.key === "ArrowLeft"
+          ? index === 0
+            ? last
+            : index - 1
+          : ev.key === "Home"
+            ? 0
+            : ev.key === "End"
+              ? last
+              : null;
+    if (target === null) return;
+    ev.preventDefault();
+    setTab(TABS[target]);
+    tabRefs.current[TABS[target]]?.focus();
+  };
+
+  const tabId = (key: Tab) => `${baseId}-tab-${key}`;
+  const panelId = (key: Tab) => `${baseId}-panel-${key}`;
+  const panelProps = (key: Tab) => ({
+    role: "tabpanel" as const,
+    id: panelId(key),
+    "aria-labelledby": tabId(key),
+  });
+
   return (
     <AuthShell>
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 md:px-6">
@@ -229,11 +270,25 @@ export default function SocialPage() {
             </div>
 
             {/* Tab bar */}
-            <div className="mb-6 flex divide-x divide-border overflow-hidden rounded-lg border border-border">
-              {(["leaderboard", "friends", "challenges"] as Tab[]).map((tabKey) => (
+            <div
+              role="tablist"
+              aria-label={t("pageTitle")}
+              className="mb-6 flex divide-x divide-border overflow-hidden rounded-lg border border-border"
+            >
+              {TABS.map((tabKey, i) => (
                 <button
                   key={tabKey}
+                  ref={(el) => {
+                    tabRefs.current[tabKey] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  id={tabId(tabKey)}
+                  aria-selected={tab === tabKey}
+                  aria-controls={tab === tabKey ? panelId(tabKey) : undefined}
+                  tabIndex={tab === tabKey ? 0 : -1}
                   onClick={() => setTab(tabKey)}
+                  onKeyDown={(ev) => onTabKeyDown(ev, i)}
                   className={`flex min-h-[44px] flex-1 cursor-pointer items-center justify-center gap-1.5 px-1 py-2 text-[13px] font-medium capitalize transition-colors ${
                     tab === tabKey
                       ? "bg-surface-raised text-text-primary"
@@ -279,7 +334,7 @@ export default function SocialPage() {
             )}
 
             {tab === "friends" && (
-              <div className="mx-auto max-w-2xl space-y-4">
+              <div {...panelProps("friends")} className="mx-auto max-w-2xl space-y-4">
                 <AddFriendForm
                   onAdded={() => {
                     fetchFriends();
@@ -316,7 +371,7 @@ export default function SocialPage() {
             )}
 
             {tab === "challenges" && (
-              <div className="space-y-6">
+              <div {...panelProps("challenges")} className="space-y-6">
                 <ChallengeSuggestions suggestions={suggestions} onPick={pickSuggestion} />
                 <CreateChallengeForm
                   key={prefillKey}
@@ -349,7 +404,11 @@ export default function SocialPage() {
             )}
 
             {tab === "leaderboard" && (
-              <div className="mx-auto max-w-2xl space-y-2">
+              <div
+                {...panelProps("leaderboard")}
+                tabIndex={0}
+                className="mx-auto max-w-2xl space-y-2"
+              >
                 {loadingLeaderboard ? (
                   <div className="flex justify-center py-4">
                     <Loader2 className="h-4 w-4 animate-spin text-teal" />
@@ -372,7 +431,10 @@ export default function SocialPage() {
                   <p className="text-center text-xs text-text-muted">
                     {t("addFriendsToSeeThemHere")}{" "}
                     <button
-                      onClick={() => setTab("friends")}
+                      onClick={() => {
+                        tabRefs.current.friends?.focus();
+                        setTab("friends");
+                      }}
                       className="cursor-pointer text-teal underline"
                     >
                       {t("goToFriends")}
