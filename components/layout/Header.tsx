@@ -202,6 +202,9 @@ function MoreSheet({
           {CANVAS_LEGEND_ITEMS.map((item) => (
             <div key={item.key} className="flex items-center gap-1.5">
               <span className={`h-0.5 w-3.5 rounded-full ${item.className}`} />
+              <span aria-hidden="true" className="text-sm text-text-secondary">
+                {item.glyph}
+              </span>
               <span className="text-[11px] text-text-secondary">{t(item.key)}</span>
             </div>
           ))}

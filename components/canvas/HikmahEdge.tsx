@@ -11,6 +11,7 @@ import { useTranslations } from "next-intl";
 import type { EdgeKind } from "@/types/quran";
 import { useCanvasStore, selectFocus } from "@/store/canvas";
 import { cn } from "@/lib/utils";
+import { KIND_GLYPH } from "@/lib/canvas/connection-kind";
 
 const EDGE_COLORS: Record<EdgeKind, string> = {
   thematic: "var(--color-theme-edge)",
@@ -18,7 +19,6 @@ const EDGE_COLORS: Record<EdgeKind, string> = {
   contrast: "var(--color-contrast-edge)",
 };
 
-const KIND_GLYPH: Record<EdgeKind, string> = { thematic: "◈", root: "ع", contrast: "↔" };
 const KIND_LABEL_KEY = {
   thematic: "legendTheme",
   root: "legendRoot",
