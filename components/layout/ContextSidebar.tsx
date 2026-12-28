@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { InteractiveArabic } from "@/components/morphology/InteractiveArabic";
 import type { TafsirBlock } from "@/lib/quran/tafsir";
 import { authFetch } from "@/lib/auth/auth-fetch";
+import { KIND_GLYPH } from "@/lib/canvas/connection-kind";
 
 const DESKTOP_QUERY = "(min-width: 640px)";
 
@@ -254,7 +255,7 @@ const KIND_COLOR: Record<EdgeKind, string> = {
   root: "var(--color-gold)",
   contrast: "var(--color-contrast-edge)",
 };
-const KIND_GLYPH: Record<EdgeKind, string> = { thematic: "◈", root: "ع", contrast: "↔" };
+
 const KIND_LABEL_KEY = {
   thematic: "edgeKindThematic",
   root: "edgeKindRoot",

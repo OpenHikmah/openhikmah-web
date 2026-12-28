@@ -26,11 +26,10 @@ import { useCanvasPersistence } from "@/hooks/useCanvasPersistence";
 import { buildConnectionEdge } from "@/lib/canvas/canvas-layout";
 import { cn } from "@/lib/utils";
 import type { ConnectionResult, EdgeKind, Verse } from "@/types/quran";
-
+import { KIND_GLYPH } from "@/lib/canvas/connection-kind";
 const nodeTypes = { verse: VerseNode, placeholder: PlaceholderNode };
 const edgeTypes = { hikmah: HikmahEdge };
 
-const KIND_GLYPH: Record<EdgeKind, string> = { thematic: "◈", root: "ع", contrast: "↔" };
 const KINDS: EdgeKind[] = ["thematic", "root", "contrast"];
 const PLACEHOLDER_COUNT = 3;
 const STAGGER_MS = 350;
