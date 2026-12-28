@@ -49,6 +49,33 @@ describe("SearchPageClient — rate-limit vs. genuine empty results", () => {
     expect(screen.getByText(/something went wrong/i)).toBeInTheDocument();
   });
 
+  it("re-fetches and shows results when retrying after a generic error", async () => {
+    const result = {
+      ref: "2:255",
+      surahName: "Al-Baqarah",
+      surahNameArabic: "البقرة",
+      snippet: "Allah - there is no deity except Him.",
+      arabicText: "الله لا إله إلا هو",
+      translation: "Allah - there is no deity except Him.",
+    };
+    mockFetch.mockRejectedValueOnce(new Error("network down")).mockResolvedValueOnce(
+      new Response(JSON.stringify({ results: [result], total: 1, page: 1, pageSize: 20 }), {
+        status: 200,
+      })
+    );
+
+    await act(async () => {
+      renderWithIntl(<SearchPageClient />);
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: /try again/i }));
+    });
+
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(screen.getByText(result.translation)).toBeInTheDocument();
+    expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+  });
+
   it("shows genuine no-match copy for a real empty 200 response", async () => {
     mockFetch.mockResolvedValueOnce(
       new Response(JSON.stringify({ results: [], total: 0, page: 1, pageSize: 20 }), {

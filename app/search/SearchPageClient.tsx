@@ -203,6 +203,13 @@ export function SearchPageClient() {
         ) : error ? (
           <div className="py-20 text-center">
             <p className="text-sm text-text-muted">{t("somethingWentWrong")}</p>
+            <button
+              type="button"
+              onClick={() => setRetryCount((c) => c + 1)}
+              className="mt-3 text-sm text-teal-bright hover:underline"
+            >
+              {t("tryAgain")}
+            </button>
           </div>
         ) : !data ||
           (!data.matchedSurahs?.length && data.results.length === 0 && !data.related?.length) ? (
