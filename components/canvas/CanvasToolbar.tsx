@@ -23,6 +23,7 @@ import { useCanvasStore, serializeCanvas, isPlaceholderNode } from "@/store/canv
 import { useAuthStore } from "@/store/auth";
 import { useAudioStore } from "@/store/audio";
 import { useCopyFeedback } from "@/hooks/useCopyFeedback";
+import { useSearchShortcut } from "@/hooks/useSearchShortcut";
 import { useSignIn } from "@/hooks/useSignIn";
 import { buildShareUrl } from "@/hooks/useCanvasPersistence";
 import {
@@ -75,6 +76,7 @@ type Status = { text: string; tone: "ok" | "error" | "busy" } | null;
 export function CanvasToolbar({ onSearchOpen }: { onSearchOpen: () => void }) {
   const t = useTranslations("canvas");
   const format = useFormatter();
+  const shortcut = useSearchShortcut();
   const { copied, copy } = useCopyFeedback();
 
   const [sharing, setSharing] = useState(false);
@@ -207,8 +209,8 @@ export function CanvasToolbar({ onSearchOpen }: { onSearchOpen: () => void }) {
         <ToolbarBtn onClick={onSearchOpen} className="text-gold hover:bg-gold/10 hover:text-gold">
           <Search className="h-3.5 w-3.5" />
           {t("toolbarSearch")}
-          <kbd className="ml-0.5 rounded bg-gold/10 px-1 font-mono text-[10px] text-text-muted">
-            ⌘K
+          <kbd className="ml-0.5 rounded bg-gold/10 px-1 font-mono text-[10px] text-text-muted pointer-coarse:hidden">
+            {shortcut}
           </kbd>
         </ToolbarBtn>
 
