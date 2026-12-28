@@ -5,6 +5,7 @@ import { Search, Network, MessageSquareText, X } from "lucide-react";
 import { FocusScope } from "@radix-ui/react-focus-scope";
 import { useTranslations } from "next-intl";
 import { Card, Button } from "@/components/ui";
+import { useSearchShortcut } from "@/hooks/useSearchShortcut";
 
 const TOUR_KEY = "open-hikmah-tour-seen";
 
@@ -21,6 +22,7 @@ const STEPS = [
  */
 export function CanvasTour() {
   const t = useTranslations("canvas");
+  const shortcut = useSearchShortcut();
   // Render nothing until we've confirmed (client-side) the tour is unseen — avoids
   // a hydration mismatch and a flash for returning users.
   const [show, setShow] = useState(false);
@@ -102,7 +104,7 @@ export function CanvasTour() {
             {t(current.titleKey)}
           </p>
           <p id="canvas-tour-body" className="mt-1.5 text-xs leading-relaxed text-text-secondary">
-            {t(current.bodyKey)}
+            {t(current.bodyKey, { shortcut })}
           </p>
 
           <div className="mt-4 flex items-center justify-between gap-3">

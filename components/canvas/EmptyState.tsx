@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useSearchShortcut } from "@/hooks/useSearchShortcut";
 import { JOURNEYS } from "@/lib/social/journeys";
 
 interface EmptyStateProps {
@@ -11,6 +12,7 @@ interface EmptyStateProps {
 
 export function EmptyState({ onSearchOpen }: EmptyStateProps) {
   const t = useTranslations("canvas");
+  const shortcut = useSearchShortcut();
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
@@ -23,7 +25,9 @@ export function EmptyState({ onSearchOpen }: EmptyStateProps) {
         >
           <Search className="h-3.5 w-3.5" />
           {t("searchVerses")}
-          <kbd className="rounded bg-gold/10 px-1 font-mono text-[10px] text-text-muted">⌘K</kbd>
+          <kbd className="rounded bg-gold/10 px-1 font-mono text-[10px] text-text-muted pointer-coarse:hidden">
+            {shortcut}
+          </kbd>
         </button>
 
         {/* One-tap journeys — start a beautiful canvas with zero typing. */}
