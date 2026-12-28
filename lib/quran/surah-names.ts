@@ -122,11 +122,12 @@ export function getSurahName(surahNum: number): [string, string] {
 // Strips the transliteration prefixes ("Al-", "An-", "Ash-", "Ar-", …),
 // separated by either a hyphen or a space, and any non-letter characters so
 // "kahf", "rad", and "Al Kahf" all normalize the same as "Al-Kahf"/"Ar-Rad".
-function normalizeSurahName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/^(al|an|as|ash|at|ad|az|ar)[-\s]/, "")
-    .replace(/[^a-z]/g, "");
+function normalizeSurahName(name: string, stripArticle = true): string {
+  const lowered = name.toLowerCase();
+  const withoutArticle = stripArticle
+    ? lowered.replace(/^(adh|ath|ash|al|an|as|at|ad|az|ar)[-\s]/, "")
+    : lowered;
+  return withoutArticle.replace(/[^a-z]/g, "");
 }
 
 // Script-agnostic normalizer for the Arabic name, any localized name, and the
@@ -166,12 +167,19 @@ export function matchSurahsByQuery(query: string, localizedNames?: Map<number, s
   // skip the English-side check entirely rather than let an empty prefix
   // match every surah.
   const englishQuery = normalizeSurahName(query);
+  const englishQueryLetters = normalizeSurahName(query, false);
+  // Keep queries like "adh", "adh-" and "adhdhariyat" matching after Adh-/Ath-
+  // joined the stripped articles.
+  const preserveAdhAth =
+    englishQueryLetters.startsWith("adh") || englishQueryLetters.startsWith("ath");
 
   const matches: number[] = [];
   for (const [numStr, [englishName, arabicName]] of Object.entries(SURAH_NAMES)) {
     const num = parseInt(numStr, 10);
+    const normalizedEnglishName = normalizeSurahName(englishName);
     const englishHit =
-      englishQuery.length > 0 && normalizeSurahName(englishName).startsWith(englishQuery);
+      (englishQuery.length > 0 && normalizedEnglishName.startsWith(englishQuery)) ||
+      (preserveAdhAth && normalizeSurahName(englishName, false).startsWith(englishQueryLetters));
     const arabicHit = normalizeGeneric(arabicName).startsWith(genericQuery);
     const localizedName = localizedNames?.get(num);
     const localizedHit =

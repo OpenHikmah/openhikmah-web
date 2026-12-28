@@ -89,6 +89,20 @@ describe("matchSurahsByQuery", () => {
     expect(matchSurahsByQuery("rad")).toEqual([13]);
   });
 
+  it("matches a bare name with the Adh- prefix stripped", () => {
+    expect(matchSurahsByQuery("dhariyat")).toEqual([51]);
+  });
+
+  it("matches the full Adh- name", () => {
+    expect(matchSurahsByQuery("Adh-Dhariyat")).toEqual([51]);
+  });
+
+  it("preserves Adh- article-prefixed searches", () => {
+    expect(matchSurahsByQuery("adh")).toEqual([51]);
+    expect(matchSurahsByQuery("adh-")).toEqual([51]);
+    expect(matchSurahsByQuery("adhdhariyat")).toEqual([51]);
+  });
+
   it("matches surah 1", () => {
     expect(matchSurahsByQuery("fatiha")).toEqual([1]);
   });
