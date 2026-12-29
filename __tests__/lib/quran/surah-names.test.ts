@@ -103,6 +103,15 @@ describe("matchSurahsByQuery", () => {
     expect(matchSurahsByQuery("adhdhariyat")).toEqual([51]);
   });
 
+  it("treats the joined Adh- name as an exact match", () => {
+    expect(isExactSurahNameMatch("adhdhariyat", [51])).toBe(true);
+  });
+
+  it("keeps partial Adh- searches out of exact matches", () => {
+    expect(isExactSurahNameMatch("adh", [51])).toBe(false);
+    expect(isExactSurahNameMatch("adh-", [51])).toBe(false);
+  });
+
   it("matches surah 1", () => {
     expect(matchSurahsByQuery("fatiha")).toEqual([1]);
   });

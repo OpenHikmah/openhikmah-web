@@ -125,7 +125,7 @@ export function getSurahName(surahNum: number): [string, string] {
 function normalizeSurahName(name: string, stripArticle = true): string {
   const lowered = name.toLowerCase();
   const withoutArticle = stripArticle
-    ? lowered.replace(/^(adh|ath|ash|al|an|as|at|ad|az|ar)[-\s]/, "")
+    ? lowered.replace(/^(adh|ath|ash|al|an|as|at|ad|az|ar)[-\\s]/, "")
     : lowered;
   return withoutArticle.replace(/[^a-z]/g, "");
 }
@@ -138,7 +138,7 @@ function normalizeSurahName(name: string, stripArticle = true): string {
 // transliteration-prefix stripping here; translated/localized names don't
 // carry an "Al-"-style prefix to strip.
 function normalizeGeneric(text: string): string {
-  return text.toLocaleLowerCase().replace(/[^\p{L}]/gu, "");
+  return text.toLocaleLowerCase().replace(/[^\\p{L}]/gu, "");
 }
 
 const MIN_QUERY_LENGTH = 2;
@@ -203,12 +203,17 @@ export function isExactSurahNameMatch(
 ): boolean {
   const genericQuery = normalizeGeneric(query);
   const englishQuery = normalizeSurahName(query);
+  const englishQueryLetters = normalizeSurahName(query, false);
+  // Keep "adhdhariyat" an exact match while "adh" and "adh-" stay partial.
+  const preserveAdhAth =
+    englishQueryLetters.startsWith("adh") || englishQueryLetters.startsWith("ath");
 
   return matchedNumbers.some((num) => {
     const [englishName, arabicName] = SURAH_NAMES[num] ?? ["", ""];
     const localizedName = localizedNames?.get(num);
     return (
       (englishQuery.length > 0 && normalizeSurahName(englishName) === englishQuery) ||
+      (preserveAdhAth && normalizeSurahName(englishName, false) === englishQueryLetters) ||
       normalizeGeneric(arabicName) === genericQuery ||
       (!!localizedName && normalizeGeneric(localizedName) === genericQuery)
     );
