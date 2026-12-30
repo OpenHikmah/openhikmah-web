@@ -168,10 +168,10 @@ export function matchSurahsByQuery(query: string, localizedNames?: Map<number, s
   // match every surah.
   const englishQuery = normalizeSurahName(query);
   const englishQueryLetters = normalizeSurahName(query, false);
-  // Keep queries like "adh", "adh-" and "adhdhariyat" matching after Adh-/Ath-
-  // joined the stripped articles.
+  // Keep queries like "ad", "at", "adh", "adh-" and "adhdhariyat" matching
+  // after Adh-/Ath- joined the stripped articles.
   const preserveAdhAth =
-    englishQueryLetters.startsWith("adh") || englishQueryLetters.startsWith("ath");
+    englishQueryLetters.startsWith("ad") || englishQueryLetters.startsWith("at");
 
   const matches: number[] = [];
   for (const [numStr, [englishName, arabicName]] of Object.entries(SURAH_NAMES)) {

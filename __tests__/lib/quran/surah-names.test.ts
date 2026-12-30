@@ -102,6 +102,7 @@ describe("matchSurahsByQuery", () => {
   });
 
   it("preserves Adh- article-prefixed searches", () => {
+    expect(matchSurahsByQuery("ad")).toEqual([44, 51, 93, 100]);
     expect(matchSurahsByQuery("adh")).toEqual([51]);
     expect(matchSurahsByQuery("adh-")).toEqual([51]);
     expect(matchSurahsByQuery("adhdhariyat")).toEqual([51]);
@@ -112,6 +113,7 @@ describe("matchSurahsByQuery", () => {
   });
 
   it("keeps partial Adh- searches out of exact matches", () => {
+    expect(isExactSurahNameMatch("ad", [44, 51, 93, 100])).toBe(false);
     expect(isExactSurahNameMatch("adh", [51])).toBe(false);
     expect(isExactSurahNameMatch("adh-", [51])).toBe(false);
   });
