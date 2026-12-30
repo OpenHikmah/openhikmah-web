@@ -89,6 +89,35 @@ describe("matchSurahsByQuery", () => {
     expect(matchSurahsByQuery("rad")).toEqual([13]);
   });
 
+  it("matches a bare name with the Adh- prefix stripped", () => {
+    expect(matchSurahsByQuery("dhariyat")).toEqual([51]);
+  });
+
+  it("matches the full Adh- name", () => {
+    expect(matchSurahsByQuery("Adh-Dhariyat")).toEqual([51]);
+  });
+
+  it("matches a space-separated Adh- name", () => {
+    expect(matchSurahsByQuery("adh dhariyat")).toEqual([51]);
+  });
+
+  it("preserves Adh- article-prefixed searches", () => {
+    expect(matchSurahsByQuery("ad")).toEqual([44, 51, 93, 100]);
+    expect(matchSurahsByQuery("adh")).toEqual([51]);
+    expect(matchSurahsByQuery("adh-")).toEqual([51]);
+    expect(matchSurahsByQuery("adhdhariyat")).toEqual([51]);
+  });
+
+  it("treats the joined Adh- name as an exact match", () => {
+    expect(isExactSurahNameMatch("adhdhariyat", [51])).toBe(true);
+  });
+
+  it("keeps partial Adh- searches out of exact matches", () => {
+    expect(isExactSurahNameMatch("ad", [44, 51, 93, 100])).toBe(false);
+    expect(isExactSurahNameMatch("adh", [51])).toBe(false);
+    expect(isExactSurahNameMatch("adh-", [51])).toBe(false);
+  });
+
   it("matches surah 1", () => {
     expect(matchSurahsByQuery("fatiha")).toEqual([1]);
   });
@@ -130,6 +159,10 @@ describe("matchSurahsByQuery", () => {
 
   it("matches an Arabic-script query against the Arabic name", () => {
     expect(matchSurahsByQuery("الكهف")).toEqual([18]);
+  });
+
+  it("matches an Arabic-script prefix query against the Arabic name", () => {
+    expect(matchSurahsByQuery("الكه")).toEqual([18]);
   });
 
   it("matches a localized name passed via the localizedNames map", () => {
