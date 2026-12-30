@@ -97,6 +97,10 @@ describe("matchSurahsByQuery", () => {
     expect(matchSurahsByQuery("Adh-Dhariyat")).toEqual([51]);
   });
 
+  it("matches a space-separated Adh- name", () => {
+    expect(matchSurahsByQuery("adh dhariyat")).toEqual([51]);
+  });
+
   it("preserves Adh- article-prefixed searches", () => {
     expect(matchSurahsByQuery("adh")).toEqual([51]);
     expect(matchSurahsByQuery("adh-")).toEqual([51]);
@@ -153,6 +157,10 @@ describe("matchSurahsByQuery", () => {
 
   it("matches an Arabic-script query against the Arabic name", () => {
     expect(matchSurahsByQuery("الكهف")).toEqual([18]);
+  });
+
+  it("matches an Arabic-script prefix query against the Arabic name", () => {
+    expect(matchSurahsByQuery("الكه")).toEqual([18]);
   });
 
   it("matches a localized name passed via the localizedNames map", () => {
