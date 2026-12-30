@@ -125,7 +125,7 @@ export function getSurahName(surahNum: number): [string, string] {
 function normalizeSurahName(name: string, stripArticle = true): string {
   const lowered = name.toLowerCase();
   const withoutArticle = stripArticle
-    ? lowered.replace(/^(adh|ath|ash|al|an|as|at|ad|az|ar)[-\\s]/, "")
+    ? lowered.replace(/^(adh|ath|ash|al|an|as|at|ad|az|ar)[-\s]/, "")
     : lowered;
   return withoutArticle.replace(/[^a-z]/g, "");
 }
@@ -138,7 +138,7 @@ function normalizeSurahName(name: string, stripArticle = true): string {
 // transliteration-prefix stripping here; translated/localized names don't
 // carry an "Al-"-style prefix to strip.
 function normalizeGeneric(text: string): string {
-  return text.toLocaleLowerCase().replace(/[^\\p{L}]/gu, "");
+  return text.toLocaleLowerCase().replace(/[^\p{L}]/gu, "");
 }
 
 const MIN_QUERY_LENGTH = 2;
