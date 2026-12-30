@@ -1,0 +1,38 @@
+diff --git a/__tests__/lib/quran/surah-names.test.ts b/__tests__/lib/quran/surah-names.test.ts
+index c46bcd8..ce42860 100644
+--- a/__tests__/lib/quran/surah-names.test.ts
++++ b/__tests__/lib/quran/surah-names.test.ts
+@@ -102,6 +102,7 @@ describe("matchSurahsByQuery", () => {
+   });
+ 
+   it("preserves Adh- article-prefixed searches", () => {
++    expect(matchSurahsByQuery("ad")).toEqual([44, 51, 93, 100]);
+     expect(matchSurahsByQuery("adh")).toEqual([51]);
+     expect(matchSurahsByQuery("adh-")).toEqual([51]);
+     expect(matchSurahsByQuery("adhdhariyat")).toEqual([51]);
+@@ -112,6 +113,7 @@ describe("matchSurahsByQuery", () => {
+   });
+ 
+   it("keeps partial Adh- searches out of exact matches", () => {
++    expect(isExactSurahNameMatch("ad", [44, 51, 93, 100])).toBe(false);
+     expect(isExactSurahNameMatch("adh", [51])).toBe(false);
+     expect(isExactSurahNameMatch("adh-", [51])).toBe(false);
+   });
+diff --git a/lib/quran/surah-names.ts b/lib/quran/surah-names.ts
+index 62e71ed..d1156d3 100644
+--- a/lib/quran/surah-names.ts
++++ b/lib/quran/surah-names.ts
+@@ -168,10 +168,10 @@ export function matchSurahsByQuery(query: string, localizedNames?: Map<number, s
+   // match every surah.
+   const englishQuery = normalizeSurahName(query);
+   const englishQueryLetters = normalizeSurahName(query, false);
+-  // Keep queries like "adh", "adh-" and "adhdhariyat" matching after Adh-/Ath-
+-  // joined the stripped articles.
++  // Keep queries like "ad", "at", "adh", "adh-" and "adhdhariyat" matching
++  // after Adh-/Ath- joined the stripped articles.
+   const preserveAdhAth =
+-    englishQueryLetters.startsWith("adh") || englishQueryLetters.startsWith("ath");
++    englishQueryLetters.startsWith("ad") || englishQueryLetters.startsWith("at");
+ 
+   const matches: number[] = [];
+   for (const [numStr, [englishName, arabicName]] of Object.entries(SURAH_NAMES)) {
