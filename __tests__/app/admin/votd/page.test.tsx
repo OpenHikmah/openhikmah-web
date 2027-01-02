@@ -317,3 +317,27 @@ describe("VotdPage — Preview button guards against overlapping requests", () =
     expect(await screen.findByText(verse.translation)).toBeInTheDocument();
   });
 });
+
+describe("VotdPage — feedback belongs to the day the action started on", () => {
+  it("drops a save result that resolves after another day was selected", async () => {
+    mockApi.mockReset();
+    const pending = deferred<object>();
+    mockApi.mockImplementation((_path: string, init?: { method?: string }) =>
+      init?.method === "PUT" ? pending.promise : Promise.resolve({ entries: [], today: null })
+    );
+    render(<VotdPage />);
+    const day = (n: number) => screen.getByText(String(n), { selector: "span.tabular-nums" });
+
+    fireEvent.click(day(1));
+    fireEvent.change(await screen.findByPlaceholderText("e.g. 2:255"), {
+      target: { value: "2:255" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Set verse" }));
+    fireEvent.click(day(2));
+
+    pending.resolve({});
+    // The save's reload fires after ok(), so a second GET means the handler finished.
+    await waitFor(() => expect(mockApi).toHaveBeenCalledTimes(3));
+    expect(screen.queryByText("Saved.")).not.toBeInTheDocument();
+  });
+});
