@@ -90,9 +90,17 @@ export default function VotdPage() {
   // Lives here, not in the keyed DayEditor: a save's reload re-keys the editor,
   // and the status region + its "Saved." must survive that remount.
   const feedback = useActionMessage();
-  const { message, clear: clearMsg } = feedback;
+  const { message, ok, fail, clear: clearMsg } = feedback;
+  const selectedRef = useRef<string | null>(null);
+
+  // A save/clear/preview can resolve after another day was picked; its result
+  // must not show up beside that day.
+  const reportFor = (date: string | null, report: (text: string) => void) => (text: string) => {
+    if (selectedRef.current === date) report(text);
+  };
 
   const setSelected = (date: string | null) => {
+    selectedRef.current = date;
     setSelectedRaw(date);
     clearMsg();
   };
@@ -315,7 +323,11 @@ export default function VotdPage() {
             existing={selected ? (byDate.get(selected) ?? null) : null}
             todayRef={data?.today?.date === selected ? (data.today.ref ?? null) : null}
             onSaved={reload}
-            feedback={feedback}
+            feedback={{
+              ok: reportFor(selected, ok),
+              fail: reportFor(selected, fail),
+              clear: clearMsg,
+            }}
           />
           <ActionFeedback message={message} />
         </div>
