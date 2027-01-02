@@ -72,7 +72,11 @@ describe("POST /api/social/activity tz anchor race (issue #633, real Postgres)",
       new NextRequest("http://localhost/api/social/activity", {
         method: "POST",
         headers: { Authorization: "Bearer t", "Content-Type": "application/json" },
-        body: JSON.stringify({ type: "verse_added", tz_offset_minutes: -50 }),
+        body: JSON.stringify({
+          type: "verse_added",
+          tz_offset_minutes: -50,
+          local_date: dayBefore,
+        }),
       })
     );
     await waitForLockWaiter();

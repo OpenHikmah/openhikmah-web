@@ -200,6 +200,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
         currentRef: verse.ref,
         currentSurahName: verse.surahName,
         queueIndex: nextIdx,
+        isPlaying: true,
         isLoading: true,
       });
       startTrack(verse);
@@ -214,6 +215,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
         currentRef: verse.ref,
         currentSurahName: verse.surahName,
         queueIndex: prevIdx,
+        isPlaying: true,
         isLoading: true,
       });
       startTrack(verse);

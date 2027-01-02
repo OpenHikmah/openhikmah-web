@@ -8,6 +8,8 @@
     "changeLanguage": "Dili dəyiş",
     "removeBookmark": "Əlfəcini sil",
     "bookmarkVerse": "Ayəni əlfəcinlə",
+    "downloadAudio": "Tilavəti yüklə",
+    "downloadStarted": "Yükləmə başladı",
     "loading": "Yüklənir"
   },
   "nav": {
@@ -427,6 +429,9 @@
     "mentionHint": "Bir dost ayə qeydində sizi @istifadəçiadınızla qeyd edə bilər.",
     "couldntMarkRead": "Qeyd edilmələr oxunmuş kimi işarələnmədi. Oxunmamış sayı sinxron olmaya bilər.",
     "couldntLoadMentions": "Qeyd edilmələr yüklənmədi.",
+    "loadMore": "Daha çox yüklə",
+    "loading": "Yüklənir…",
+    "newMention": "Yeni",
     "mentionedYouOn": "sizi qeyd etdi:",
     "openInCanvas": "Kanvasda aç"
   },

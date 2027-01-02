@@ -5,6 +5,7 @@ import { Pause, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Card, IconButton, Tooltip } from "@/components/ui";
 import { useAudioStore } from "@/store/audio";
+import { DownloadAudioButton } from "@/components/audio/DownloadAudioButton";
 import { cn } from "@/lib/utils";
 import type { Verse } from "@/types/quran";
 
@@ -12,7 +13,7 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
   const t = useTranslations("stories");
   const currentRef = useAudioStore((s) => s.currentRef);
   const isPlaying = useAudioStore((s) => s.isPlaying);
-  const playVerse = useAudioStore((s) => s.playVerse);
+  const playGraph = useAudioStore((s) => s.playGraph);
   const pause = useAudioStore((s) => s.pause);
   const resume = useAudioStore((s) => s.resume);
 
@@ -29,7 +30,7 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
 
   return (
     <div className="space-y-3">
-      {verses.map((verse) => {
+      {verses.map((verse, index) => {
         const isActive = currentRef === verse.ref;
         const isThisPlaying = isActive && isPlaying;
 
@@ -46,26 +47,31 @@ export function SurahReaderList({ verses }: { verses: Verse[] }) {
               <span className="rounded border border-gold bg-gold/10 px-1.5 py-0.5 font-mono text-xs text-gold">
                 {verse.ref}
               </span>
-              <Tooltip label={isThisPlaying ? t("pauseRecitation") : t("listen")}>
-                <IconButton
-                  tone="teal"
-                  onClick={() => {
-                    if (isThisPlaying) pause();
-                    else if (isActive) resume();
-                    else
-                      playVerse({
-                        ref: verse.ref,
-                        surah: verse.surah,
-                        ayah: verse.ayah,
-                        surahName: verse.surahName,
-                      });
-                  }}
-                  aria-label={isThisPlaying ? t("pauseRecitation") : t("listenToRecitation")}
-                  className={cn(isActive && "border-teal text-teal")}
-                >
-                  {isThisPlaying ? <Pause /> : <Volume2 />}
-                </IconButton>
-              </Tooltip>
+              <div className="flex items-center gap-2">
+                <DownloadAudioButton surah={verse.surah} ayah={verse.ayah} />
+                <Tooltip label={isThisPlaying ? t("pauseRecitation") : t("listen")}>
+                  <IconButton
+                    tone="teal"
+                    onClick={() => {
+                      if (isThisPlaying) pause();
+                      else if (isActive) resume();
+                      else
+                        playGraph(
+                          verses.slice(index).map((v) => ({
+                            ref: v.ref,
+                            surah: v.surah,
+                            ayah: v.ayah,
+                            surahName: v.surahName,
+                          }))
+                        );
+                    }}
+                    aria-label={isThisPlaying ? t("pauseRecitation") : t("listenToRecitation")}
+                    className={cn(isActive && "border-teal text-teal")}
+                  >
+                    {isThisPlaying ? <Pause /> : <Volume2 />}
+                  </IconButton>
+                </Tooltip>
+              </div>
             </div>
 
             <p
