@@ -14,6 +14,7 @@ permissions:
   contents: read
   security-events: write
   actions: read
+  pull-requests: read
 
 jobs:
   upload:
@@ -46,12 +47,27 @@ jobs:
           name: codeql-pr-metadata-${{ matrix.language }}
           path: pr-metadata
 
-      - name: Read PR metadata
+      # The artifact is written by the fork's own workflow run, so its contents
+      # are untrusted. The SHA comes from the event payload; the PR number is
+      # accepted only if it is digits and that PR's head is exactly that SHA.
+      - name: Read and verify PR metadata
         if: steps.download-sarif.outcome == 'success'
         id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          echo "number=$(cat pr-metadata/pr-number.txt)" >> "$GITHUB_OUTPUT"
-          echo "sha=$(cat pr-metadata/pr-sha.txt)" >> "$GITHUB_OUTPUT"
+          number="$(tr -d '[:space:]' < pr-metadata/pr-number.txt)"
+          if ! [[ "$number" =~ ^[0-9]+$ ]]; then
+            echo "::error::pr-number.txt is not a number"
+            exit 1
+          fi
+          pr_head="$(gh api "repos/${{ github.repository }}/pulls/$number" --jq .head.sha)"
+          if [ "$pr_head" != "$HEAD_SHA" ]; then
+            echo "::error::PR #$number head does not match the workflow run commit"
+            exit 1
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
 
       - uses: github/codeql-action/upload-sarif@v4
         if: steps.download-sarif.outcome == 'success'
@@ -59,4 +75,4 @@ jobs:
           sarif_file: sarif-results
           category: "/language:${{ matrix.language }}"
           ref: refs/pull/${{ steps.pr.outputs.number }}/head
-          sha: ${{ steps.pr.outputs.sha }}
+          sha: ${{ github.event.workflow_run.head_sha }}

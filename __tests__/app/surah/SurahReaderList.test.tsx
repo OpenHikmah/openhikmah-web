@@ -72,16 +72,24 @@ describe("SurahReaderList", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it("clicking Listen on an ayah plays just that single verse", () => {
-    const playVerse = vi.fn();
-    useAudioStore.setState({ playVerse });
+  it("clicking Listen on an ayah queues it and every ayah below it", () => {
+    const playGraph = vi.fn();
+    useAudioStore.setState({ playGraph });
     renderList();
     screen.getAllByRole("button", { name: "Listen to recitation" })[1].click();
-    expect(playVerse).toHaveBeenCalledWith({
-      ref: "1:2",
-      surah: 1,
-      ayah: 2,
-      surahName: "Al-Fatiha",
-    });
+    expect(playGraph).toHaveBeenCalledWith([
+      { ref: "1:2", surah: 1, ayah: 2, surahName: "Al-Fatiha" },
+      { ref: "1:3", surah: 1, ayah: 3, surahName: "Al-Fatiha" },
+    ]);
+  });
+
+  it("clicking Listen on the last ayah queues only that ayah", () => {
+    const playGraph = vi.fn();
+    useAudioStore.setState({ playGraph });
+    renderList();
+    screen.getAllByRole("button", { name: "Listen to recitation" })[2].click();
+    expect(playGraph).toHaveBeenCalledWith([
+      { ref: "1:3", surah: 1, ayah: 3, surahName: "Al-Fatiha" },
+    ]);
   });
 });

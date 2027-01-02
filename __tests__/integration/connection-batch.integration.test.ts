@@ -660,6 +660,96 @@ describe("runConnectionBatch (integration, real Postgres)", () => {
     expect(pass3.translated).toBe(0);
   });
 
+  it("a flagged translation is settled: it is neither a gap nor re-translated on later passes (issue #747)", async () => {
+    await seed("1:1");
+    await seed("2:255");
+    mockCallAI.mockResolvedValue(
+      JSON.stringify([
+        { ref: "1:1", reason: "A well-formed reason connecting these two verses directly." },
+        { ref: "2:255", reason: "A well-formed reason connecting these two verses directly." },
+      ])
+    );
+    await runConnectionBatch(
+      { mode: "baseline", provider: "gemini", locales: [], maxCalls: 500, maxCostUsd: 100 },
+      hooks
+    );
+
+    mockCallAI.mockReset();
+    mockCallAI.mockResolvedValue("localized text for testing purposes");
+    const translate = await runConnectionBatch(
+      { mode: "baseline", provider: "gemini", locales: ["tr"], maxCalls: 500, maxCostUsd: 100 },
+      hooks
+    );
+    expect(translate.translated).toBeGreaterThan(0);
+
+    // Moderation hides every translation (verify job / admin flag).
+    await db.execute(sql`UPDATE connections SET status = 'flagged' WHERE locale = 'tr'`);
+
+    mockCallAI.mockClear();
+    mockCheckCall.mockClear();
+    const after = await runConnectionBatch(
+      { mode: "baseline", provider: "gemini", locales: ["tr"], maxCalls: 500, maxCostUsd: 100 },
+      hooks
+    );
+
+    expect(after.translated).toBe(0);
+    expect(after.cellsProcessed).toBe(0);
+    expect(mockCallAI).not.toHaveBeenCalled();
+    expect(mockCheckCall).not.toHaveBeenCalled();
+    const stillFlagged = await db
+      .select()
+      .from(connections)
+      .where(sql`${connections.locale} = 'tr' AND ${connections.status} = 'flagged'`);
+    expect(stillFlagged.length).toBeGreaterThan(0);
+  });
+
+  it("a retired translation stays settled while a genuinely missing one in another cell is still translated (issue #747)", async () => {
+    for (const r of ["1:1", "2:255", "3:18"]) await seed(r);
+    const opts = {
+      mode: "baseline" as const,
+      provider: "gemini" as const,
+      locales: ["tr" as const],
+      maxCalls: 500,
+      maxCostUsd: 100,
+    };
+    mockCallAI.mockImplementation(async (prompt: string) =>
+      prompt.startsWith("Translate the following sentence")
+        ? TR_REASON
+        : JSON.stringify([
+            { ref: "2:255", reason: "A well-formed reason connecting these two verses directly." },
+            { ref: "3:18", reason: "A well-formed reason connecting these two verses directly." },
+          ])
+    );
+    await runConnectionBatch(opts, hooks);
+
+    const tr = (from: string) =>
+      sql`${connections.fromRef} = ${from} AND ${connections.kind} = 'thematic' AND ${connections.locale} = 'tr'`;
+    expect((await db.select().from(connections).where(tr("1:1"))).length).toBe(1);
+    expect((await db.select().from(connections).where(tr("2:255"))).length).toBe(1);
+
+    // One cell's translation is hidden by moderation; another cell's is genuinely missing.
+    await db.execute(
+      sql`UPDATE connections SET status = 'retired' WHERE from_ref = '1:1' AND kind = 'thematic' AND locale = 'tr'`
+    );
+    await db.execute(
+      sql`DELETE FROM connections WHERE from_ref = '2:255' AND kind = 'thematic' AND locale = 'tr'`
+    );
+
+    mockCallAI.mockClear();
+    const after = await runConnectionBatch(opts, hooks);
+    expect(after.translated).toBe(1);
+    // Only the missing translation is paid for; the retired one costs no call.
+    const translateCalls = mockCallAI.mock.calls.filter(([prompt]) =>
+      String(prompt).startsWith("Translate the following sentence")
+    );
+    expect(translateCalls).toHaveLength(1);
+
+    const retired = await db.select().from(connections).where(tr("1:1"));
+    expect(retired.map((r) => r.status)).toEqual(["retired"]);
+    const refilled = await db.select().from(connections).where(tr("2:255"));
+    expect(refilled.map((r) => r.status)).toEqual(["active"]);
+  });
+
   it("per-minute retries exhausted: ends the pass 'rate-limited' so the loop rotates, not a fail-fast error (issue #567 C1)", async () => {
     for (const r of ["1:1", "2:255", "3:18"]) await seed(r);
     mockCallAI.mockRejectedValue(

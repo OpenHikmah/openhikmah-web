@@ -120,11 +120,18 @@ Output format:
       return new Map();
     }
     const match = text.match(/\{[\s\S]*\}/);
-    if (!match) return new Map();
+    if (!match) {
+      noteMalformedReply(transliteration, "reasons reply had no JSON object");
+      return new Map();
+    }
     const obj: unknown = JSON.parse(match[0]);
-    if (typeof obj !== "object" || obj === null || Array.isArray(obj)) return new Map();
-    return new Map(
-      Object.entries(obj).filter((e): e is [string, string] => {
+    if (typeof obj !== "object" || obj === null || Array.isArray(obj)) {
+      noteMalformedReply(transliteration, "reasons reply was not a JSON object");
+      return new Map();
+    }
+    const entries = Object.entries(obj);
+    const reasons = new Map(
+      entries.filter((e): e is [string, string] => {
         if (typeof e[1] !== "string") return false;
         if (!containsTashbih(e[1])) return true;
         // Dropped reasons fall back to the default "Contains a form of ..." text.
@@ -133,12 +140,22 @@ Output format:
         return false;
       })
     );
+    if (entries.length === 0)
+      noteMalformedReply(transliteration, "reasons reply was an empty object");
+    return reasons;
   } catch (err) {
     // The response is still served with default reasons, but not cached, so
     // a later request retries — log so a persistently failing call is visible.
     console.error(`Name verses: failed to parse AI reasons for ${transliteration}:`, err);
     return new Map();
   }
+}
+
+// A reply that parses but has the wrong shape degrades to empty (fail closed,
+// not cached), so it must be visible in logs and metrics, not just a re-billed retry.
+function noteMalformedReply(transliteration: string, what: string): void {
+  console.error(`Name verses: AI ${what} for ${transliteration}`);
+  incr("names_ai_malformed_reply");
 }
 
 // Fallback: AI-only verse finding (used when search returns no results)
@@ -176,25 +193,34 @@ Return ONLY a JSON array:
       return [];
     }
     const match = text.match(/\[[\s\S]*\]/);
-    if (!match) return [];
+    if (!match) {
+      noteMalformedReply(transliteration, "fallback reply had no JSON array");
+      return [];
+    }
     const raw: unknown = JSON.parse(match[0]);
     // The model proposes refs from memory here — validate shape AND that each
     // ref is a real Quran reference before anything downstream touches it.
-    return (Array.isArray(raw) ? raw : [])
-      .filter(
-        (item): item is { ref: string; reason: string } =>
-          typeof item === "object" &&
-          item !== null &&
-          typeof (item as Record<string, unknown>).ref === "string" &&
-          isValidRef((item as Record<string, unknown>).ref as string) &&
-          typeof (item as Record<string, unknown>).reason === "string"
-      )
-      .filter((item) => {
-        if (!containsTashbih(item.reason)) return true;
-        console.error(`Name verses: dropping Tashbih-phrased AI-fallback reason for ${item.ref}`);
-        incr("names_rejected_tashbih");
-        return false;
-      });
+    if (!Array.isArray(raw)) {
+      noteMalformedReply(transliteration, "fallback reply was not a JSON array");
+      return [];
+    }
+    const wellFormed = raw.filter(
+      (item): item is { ref: string; reason: string } =>
+        typeof item === "object" &&
+        item !== null &&
+        typeof (item as Record<string, unknown>).ref === "string" &&
+        isValidRef((item as Record<string, unknown>).ref as string) &&
+        typeof (item as Record<string, unknown>).reason === "string"
+    );
+    if (wellFormed.length === 0) {
+      noteMalformedReply(transliteration, "fallback reply had no validly-shaped entries");
+    }
+    return wellFormed.filter((item) => {
+      if (!containsTashbih(item.reason)) return true;
+      console.error(`Name verses: dropping Tashbih-phrased AI-fallback reason for ${item.ref}`);
+      incr("names_rejected_tashbih");
+      return false;
+    });
   } catch (err) {
     // Empty result is not cached (it retries), but log the parse failure so a
     // broken prompt surfaces instead of silently re-invoking the AI forever.
